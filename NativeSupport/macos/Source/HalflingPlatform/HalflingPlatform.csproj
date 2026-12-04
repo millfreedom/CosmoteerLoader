@@ -1,0 +1,12 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Library</OutputType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../HalflingCore/HalflingCore.csproj" />
+        <ProjectReference Include="../HalflingPlatformMac/HalflingPlatformMac.csproj" />
+    </ItemGroup>
+
+</Project>

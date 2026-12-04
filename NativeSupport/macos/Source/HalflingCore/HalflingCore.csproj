@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>HalflingCore</AssemblyName>
+    <RootNamespace />
+    <OutputType>Library</OutputType>
+    <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- NuGet dependencies -->
+  <ItemGroup>
+    <PackageReference Include="MathParser.org-mXparser" />
+    <PackageReference Include="DynamicLanguageRuntime" />
+    <PackageReference Include="IronPython" />
+    <PackageReference Include="TeximpNet" />
+    <PackageReference Include="NAudio.Core" />
+    <PackageReference Include="System.Runtime.Caching" />
+    <PackageReference Include="NVorbis" />
+  </ItemGroup>
+
+</Project>

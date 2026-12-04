@@ -1,0 +1,58 @@
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <Platforms>AnyCPU;osx-x64;osx-arm64</Platforms>
+  </PropertyGroup>
+
+  <!-- Project dependencies -->
+  <ItemGroup>
+    <ProjectReference Include="../HalflingCore/HalflingCore.csproj" />
+  </ItemGroup>
+
+  <!-- NuGet dependencies -->
+  <ItemGroup>
+    <PackageReference Include="NAudio.Core" />
+    <PackageReference Include="Metal.NET" />
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" />
+    <PackageReference Include="Silk.NET.SDL" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="('$(CosmoteerTargetRid)' == 'osx-x64' or '$(CosmoteerTargetRid)' == 'osx-arm64') and '$(CosmoteerMacSdl2Directory)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">
+    <CosmoteerMacSdl2Directory>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)native-sdl2</CosmoteerMacSdl2Directory>
+    <BuildCosmoteerMacSdl2>true</BuildCosmoteerMacSdl2>
+    <CosmoteerMacSdl2Architecture Condition="'$(CosmoteerTargetRid)' == 'osx-x64'">x86_64</CosmoteerMacSdl2Architecture>
+    <CosmoteerMacSdl2Architecture Condition="'$(CosmoteerTargetRid)' == 'osx-arm64'">arm64</CosmoteerMacSdl2Architecture>
+  </PropertyGroup>
+
+  <ItemGroup Condition="('$(CosmoteerTargetRid)' == 'osx-x64' or '$(CosmoteerTargetRid)' == 'osx-arm64') and '$(CosmoteerMacSdl2Directory)' != ''">
+    <Content Include="$(CosmoteerMacSdl2Directory)/libSDL2.dylib;$(CosmoteerMacSdl2Directory)/SDL2-LICENSE.txt"
+             Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="BuildMacSdl2" BeforeTargets="AssignTargetPaths"
+          Condition="'$(BuildCosmoteerMacSdl2)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(MSBuildProjectDirectory)/Native/build-macos-sdl2.sh;$(MSBuildProjectDirectory)/Native/sdl2-cocoa-hotplug.patch"
+          Outputs="$(CosmoteerMacSdl2Directory)/libSDL2.dylib;$(CosmoteerMacSdl2Directory)/SDL2-LICENSE.txt">
+    <Exec Command="/bin/bash &quot;$(MSBuildProjectDirectory)/Native/build-macos-sdl2.sh&quot; &quot;$(CosmoteerMacSdl2Architecture)&quot; &quot;$(CosmoteerMacSdl2Directory)&quot;" />
+  </Target>
+
+  <PropertyGroup Condition="'$(CosmoteerTargetRid)' == 'osx-arm64' and '$(CosmoteerMacArm64CodecDirectory)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">
+    <CosmoteerMacArm64CodecDirectory>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)native-codecs</CosmoteerMacArm64CodecDirectory>
+    <BuildCosmoteerMacArm64Codecs>true</BuildCosmoteerMacArm64Codecs>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(CosmoteerTargetRid)' == 'osx-arm64' and '$(CosmoteerMacArm64CodecDirectory)' != ''">
+    <Content Include="$(CosmoteerMacArm64CodecDirectory)/libFreeImage.dylib;$(CosmoteerMacArm64CodecDirectory)/libnvtt.dylib"
+             Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="BuildMacArm64Codecs" BeforeTargets="AssignTargetPaths"
+          Condition="'$(BuildCosmoteerMacArm64Codecs)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(MSBuildProjectDirectory)/Native/build-arm64-codecs.sh;$(MSBuildProjectDirectory)/Native/nvtt-arm64.patch"
+          Outputs="$(CosmoteerMacArm64CodecDirectory)/libFreeImage.dylib;$(CosmoteerMacArm64CodecDirectory)/libnvtt.dylib">
+    <Exec Command="/bin/bash &quot;$(MSBuildProjectDirectory)/Native/build-arm64-codecs.sh&quot; &quot;$(CosmoteerMacArm64CodecDirectory)&quot;" />
+  </Target>
+
+</Project>

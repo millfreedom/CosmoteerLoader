@@ -1,38 +1,84 @@
-# CosmoteerModLoader
+# CosmoteerLoader
 
-Inspired by [EML fork](https://github.com/ElectroJr/EnhancedModLoader).
+CosmoteerLoader is a standalone launcher for an existing Cosmoteer installation. Its C# mod-loading design builds on [YAML (CosmoteerModLoader)](https://github.com/radistmorse/CosmoteerModLoader) by radistmorse.
 
-Based (loosely) on [Unity Doorstop](https://github.com/NeighTools/UnityDoorstop)
+The original loader is installed in the game's `Bin` directory. CosmoteerLoader runs as a separate app. For hosted launches on Windows and macOS, it loads `Cosmoteer.dll`, installs the shared mod hooks, and then calls `GameApp.Main`. The hosted game's title screen shows `· CosmoteerLoader` after the version.
 
-The managed C# project is built as a console app, so that dll had an entrypoint, but the resulting executable is not needed, only the dll.
+## Play
 
-The native C project is built using xmake. Rename the lib into winmm.dll.
+Start CosmoteerLoader. It checks the usual Steam libraries for the game. To choose a different installation, click **Browse…** and select the installation folder containing `Data` and `Standard Mods`. Click **Launch** to start the game.
 
-## Usage
+The launcher follows your system’s light or dark appearance and uses its accent color where available.
 
-Put both `ModLoader.dll` and `winmm.dll` libs into the Cosmoteer Bin folder.
+| Launch method | How it starts the game |
+| --- | --- |
+| **Cosmoteer for Windows** | The x64 launcher hosts the installed x64 Windows game. Keep Steam running for Workshop and other Steam features. The Steam fallback starts the game directly when the launcher cannot find its executable. |
+| **Cosmoteer for macOS** | The Intel or Apple silicon launcher includes the matching native game support. The selected installation supplies the game data and embedded graphics resources from `HalflingCore.dll`. |
+| **Cosmoteer with Proton** | The Linux launcher starts the game directly through Steam Play, outside the shared mod host. Enable Steam Play for Cosmoteer. |
 
-On linux rename the game's `Cosmoteer.dll` to `Cosmoteer_o.dll` and place ModPreLoader.dll in the Bin folder renaming it to `Cosmoteer.dll`. You can use `unmanaged.dll` instead of `winmm.dll` on linux.
+The macOS launcher ships as one app bundle. Keep the original game installation at its selected location. The bundled game uses the launcher's .NET runtime and Harmony.
 
-## Mod development
+By default, **Launch** is disabled until the game closes. Select **Allow multiple instances** to keep launching while another game is running. **Hide launcher after start** minimizes the launcher during play and restores it when the game closes. The hide option is disabled while **Allow multiple instances** is selected.
 
-Mod Loader will load all the dlls it finds in the folders of the enabled mods (workshop, user or built-in). First it loads dll named 0Harmony.dll, if it exists somewhere in thoose folders. If more than one file with such name exists, it will pick the first one it encounters. Then all the others dlls are loaded. The loader then looks through the loaded assemblies for the following function signatures:
+## Managed code mods
 
+Most mods written for [YAML](https://github.com/radistmorse/CosmoteerModLoader) are expected to work fully in hosted games. Some mods may need changes, especially if they depend on a specific Harmony build, write persistent files beside their loaded DLLs, or ship native libraries for a different OS or CPU architecture.
+
+In the hosted game, open **Mods**, select a C# mod, and choose **Approve mod code…**. Enable the mod and restart Cosmoteer. Mods you trusted in the original loader need approval here as well. Approval covers the exact managed DLLs and bundled native binaries listed in the confirmation. If a Workshop update changes those files, approve the new files and restart again. Use **Launch with game mods disabled** in the launcher for a mod-free hosted session.
+
+The Mods dialog lists the managed DLLs that loaded and any code-loading warnings for the selected mod. Early startup messages also go to a `_modloader.txt` file in the game's Logs folder.
+
+The shared host uses its bundled Harmony for all mods. Declare callbacks as parameterless static methods. The two [YAML](https://github.com/radistmorse/CosmoteerModLoader) initializers return `void`. EML's `InitializePatches` may return a value, which the host discards.
+
+| Callback | When it runs |
+| --- | --- |
+| `AssemblyLoadInitializer()` | Before `GameApp.Main` for approved mods available at launch. |
+| `GameLoadInitializer()` | After the game instance is available and before it loads game data. |
+| `InitializePatches()` | In the same phase as `GameLoadInitializer()`, in discovery order. |
+
+If a Workshop mod first becomes available during the game's download wait, its callbacks run before mod rules are applied. Restart the game to give that mod access to the pre-`Main` phase.
+
+Use `CustomActions` for actions that depend on mod code. The shared host appends them after the mod's `Actions`.
+
+The host stages a verified copy of the mod's code and sibling files. Use the game profile for persistent mod data. The staged directory is temporary.
+
+## Source layout
+
+- [CosmoteerLoader](CosmoteerLoader) contains the desktop launcher, installation discovery, and launch options.
+- [ManagedGameHost](ManagedGameHost) loads the game and handles mod discovery, DLL approval, Harmony hooks, and mod callbacks.
+- The solution groups the [NativeSupport build project](NativeSupport/NativeSupport.proj) and the [macos project](NativeSupport/macos/Source/Cosmoteer/macos.csproj) under **Native support**. The port sources and native startup entry live under [NativeSupport/macos](NativeSupport/macos).
+- [BuildTools](BuildTools) contains the platform release scripts. [Packaging](Packaging) provides the shared publisher and launcher bundle metadata.
+
+## Build the launcher
+
+Use the .NET 10 SDK to build the desktop launcher and shared managed host. On macOS, this also builds the native support project and prepares its game bundle.
+
+```sh
+dotnet build CosmoteerLoader.sln -c Release
 ```
-public static void AssemblyLoadInitializer()
+
+Use the platform scripts to create self-contained Release packages. Windows and Linux can be cross-published from a .NET 10 build machine. Run the scripts with Bash, using Git Bash on Windows. The macOS script must run on macOS.
+
+```sh
+bash BuildTools/build-windows.sh both
+bash BuildTools/build-linux.sh arm64
+bash BuildTools/build-macos.sh x64
 ```
 
-This method would be called immediately on assembly load. No game components exist yet, but all the assemblies are already loaded. This method can be used for applying harmony patches.
+Each script accepts `x64`, `arm64`, or `both` and defaults to `both`. An optional second argument selects the output root. Packages go into separate directories such as `dist/release/CosmoteerLoader-linux-arm64`. Choose a fresh output root to rebuild an existing package.
 
-```
-public static void GameLoadInitializer()
-public static void InitializePatches()
-```
+Each macOS package contains an ad-hoc signed `CosmoteerLoader.app` with the matching native game bundle in `Contents/Helpers`. The Windows game requires an x64 process. Use the `win-x64` launcher for it, including on Windows ARM64 through x64 emulation. Linux desktop builds require system libraries and a display server. [Avalonia Linux guide](https://docs.avaloniaui.net/docs/platform-specific-guides/linux/)
 
-These methods are called after the game has started. They can be used to add callbacks to the game director or accessing other game components. They are exactly the same and the second function is left for compatibility with EML mods.
+## GitHub Actions release builds
 
-Methods marked with `[UnamagedCallersOnly]` are also supported, but this is not required and will not add any benefits.
+Run **Release builds** from the repository’s **Actions** tab or push a tag that begins with `v`. The workflow runs all six platform and architecture combinations. Download the ZIP packages for Windows and macOS and the tar.gz packages for Linux from the run’s **Artifacts** section. [Release builds workflow](.github/workflows/release-builds.yml)
 
-For mod rules the default `Actions` section can be used to describe mod's actions, or the `CustomActions`, which would be ignored by vanilla game and loaded only when mod loader is present. If you reference your custom code in your actions, changing them to `CustomActions` will prevent the game crashing when mod loader in not installed or disabled. There is no other difference. `CustomActions` are ordered after `Actions`.
+## macOS build requirements
 
-To start mod development it's best to install IDE, like Visual Strudio Community Edition or VS Code. The IDE should support C# development. Create a new C# Class library project. It should target the same .NET version as cosmoteer uses. Currently it is .NET 10, but this information might be outdated. Look at the cosmoteer logs to be sure, look for `.Net Runtime Version`. After that add the references to `Cosmoteer.dll` and `HalflingCore.dll`. You will need them to modify the game in any meaningful way. Most of the cosmoteer stuff is private, so you will need a publicizer, like [`Krafs.Publicizer`](https://github.com/krafs/Publicizer). Look at the documentation of that library, it requires some manual modification to the csproj file. To modify the existing cosmoteer C# code you will probably want to use [Harmony lib](https://github.com/pardeike/Harmony). You should reference it too. But do not include it with your mod, the loader provides it already.
+Build on macOS with the .NET 10 SDK, Xcode command-line tools, CMake, and architecture-matched DXC and SPIRV-Cross. The build uses the port sources in this repository. The [source notes](NativeSupport/macos/SOURCE.md) record the port and Steam Auto-Cloud revisions.
+
+Shader tools are taken from `/usr/local` for Intel or `/opt/homebrew` for Apple silicon. Set `COSMOTEER_MAC_NATIVE_PREFIX` to use another prefix containing `bin/dxc`, `lib/libdxcompiler.dylib`, and `lib/libspirv-cross-c-shared.dylib`. If you set a single prefix for a `both` build, all three files must contain both architectures. The GitHub workflow installs the pinned LunarG SDK and uses its `macOS` directory as the prefix. [Shader tools installer](BuildTools/install-macos-shader-tools.sh)
+
+The build uses pinned SDL2 and ARM64 codec dependencies. It supports an existing patched SDL2 build via `CosmoteerMacSdl2Directory` and existing ARM64 codecs via `CosmoteerMacArm64CodecDirectory`.
+
+The native subproject publishes framework-dependent game assemblies and libraries. The native entry starts `ManagedGameHost` on the game process's main thread using the launcher's .NET runtime. To build the embedded game bundle by itself, run `dotnet msbuild NativeSupport/NativeSupport.proj -t:Build -p:NativeSupportRid=osx-x64` or use `osx-arm64` for Apple silicon.

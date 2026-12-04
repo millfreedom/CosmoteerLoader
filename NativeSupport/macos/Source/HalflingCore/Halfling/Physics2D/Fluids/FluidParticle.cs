@@ -1,0 +1,70 @@
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Halfling.Physics2D.Fluids;
+
+public class FluidParticle
+{
+	public Vector2 Position;
+
+	public Vector2 PreviousPosition;
+
+	public Vector2 Velocity;
+
+	public Vector2 Acceleration;
+
+	public bool IsActive { get; set; }
+
+	public List<FluidParticle> Neighbours { get; private set; }
+
+	public float Density { get; internal set; }
+
+	public float Pressure { get; internal set; }
+
+	public int Index { get; internal set; }
+
+	public float Damping { get; set; }
+
+	public float Mass { get; set; }
+
+	internal FluidParticle(Vector2 position)
+	{
+		Neighbours = new List<FluidParticle>();
+		IsActive = true;
+		MoveTo(position);
+		Damping = 0f;
+		Mass = 1f;
+	}
+
+	public void MoveTo(Vector2 p)
+	{
+		Position = p;
+		PreviousPosition = p;
+		Velocity = Vector2.Zero;
+		Acceleration = Vector2.Zero;
+	}
+
+	public void ApplyForce(ref Vector2 force)
+	{
+		Acceleration += force * Mass;
+	}
+
+	public void ApplyImpulse(ref Vector2 impulse)
+	{
+		Velocity += impulse;
+	}
+
+	public void Update(float deltaTime)
+	{
+		Velocity += Acceleration * deltaTime;
+		Vector2 delta = (1f - Damping) * Velocity * deltaTime;
+		PreviousPosition = Position;
+		Position += delta;
+		Acceleration = Vector2.Zero;
+	}
+
+	public void UpdateVelocity(float deltaTime)
+	{
+		Velocity = (Position - PreviousPosition) / deltaTime;
+	}
+}

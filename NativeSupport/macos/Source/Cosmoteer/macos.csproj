@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Common configuration -->
+  <PropertyGroup>
+    <AssemblyName>Cosmoteer</AssemblyName>
+    <RootNamespace />
+    <OutputType>Exe</OutputType>
+    <StartupObject>Cosmoteer.GameApp</StartupObject>
+    <PlatformTarget>$(CosmoteerArchitecture)</PlatformTarget>
+    <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
+    <SelfContained>false</SelfContained>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+
+  <!-- Runtime selection -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == ''">
+    <RuntimeIdentifier>$(CosmoteerTargetRid)</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <!-- Common project dependencies -->
+  <ItemGroup>
+    <ProjectReference Include="../HalflingPlatform/HalflingPlatform.csproj" />
+    <ProjectReference Include="../HalflingCore/HalflingCore.csproj" />
+  </ItemGroup>
+
+  <!-- NuGet dependencies -->
+  <ItemGroup>
+    <PackageReference Include="DynamicLanguageRuntime" />
+    <PackageReference Include="System.CodeDom" />
+    <PackageReference Include="KGySoft.Drawing.Core" />
+    <PackageReference Include="GameAnalytics.Net.Core.SDK" />
+    <PackageReference Include="JetBrains.Profiler.Api" />
+    <PackageReference Include="MathParser.org-mXparser" />
+    <PackageReference Include="Steamworks.NET.AnyCPU" />
+    <PackageReference Include="Microsoft.Diagnostics.Runtime" />
+  </ItemGroup>
+
+  <Target Name="ValidateCosmoteerRuntime" BeforeTargets="PrepareForBuild"
+          Condition="'$(CosmoteerTargetRid)' != 'osx-x64' and '$(CosmoteerTargetRid)' != 'osx-arm64'">
+    <Error Text="Choose osx-x64 or osx-arm64 for the native macOS game." />
+  </Target>
+
+</Project>

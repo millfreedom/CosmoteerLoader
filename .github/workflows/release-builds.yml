@@ -1,0 +1,76 @@
+name: Release builds
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.rid }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: windows, arch: x64, rid: win-x64, runner: windows-2025, extension: zip}
+          - {platform: windows, arch: arm64, rid: win-arm64, runner: windows-2025, extension: zip}
+          - {platform: linux, arch: x64, rid: linux-x64, runner: ubuntu-24.04, extension: tar.gz}
+          - {platform: linux, arch: arm64, rid: linux-arm64, runner: ubuntu-24.04, extension: tar.gz}
+          - {platform: macos, arch: x64, rid: osx-x64, runner: macos-15-intel, extension: zip}
+          - {platform: macos, arch: arm64, rid: osx-arm64, runner: macos-15, extension: zip}
+    env:
+      OUTPUT_ROOT: dist/release
+      PACKAGE_NAME: CosmoteerLoader-${{ matrix.rid }}
+      TARGET_PLATFORM: ${{ matrix.platform }}
+      TARGET_ARCH: ${{ matrix.arch }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/cosmoteer-dotnet
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Set up macOS shader tools
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          sdk="$RUNNER_TEMP/VulkanSDK"
+          bash BuildTools/install-macos-shader-tools.sh "$sdk"
+          printf 'COSMOTEER_MAC_NATIVE_PREFIX=%s\n' "$sdk/macOS" >> "$GITHUB_ENV"
+
+      - name: Build and publish
+        shell: bash
+        run: bash "BuildTools/build-$TARGET_PLATFORM.sh" "$TARGET_ARCH" "$OUTPUT_ROOT"
+
+      - name: Archive Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:OUTPUT_ROOT "$($env:PACKAGE_NAME).zip"
+          tar.exe -acf $archive -C $env:OUTPUT_ROOT $env:PACKAGE_NAME
+
+      - name: Archive Linux package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: tar -czf "$OUTPUT_ROOT/$PACKAGE_NAME.tar.gz" -C "$OUTPUT_ROOT" "$PACKAGE_NAME"
+
+      - name: Archive macOS app
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent "$OUTPUT_ROOT/$PACKAGE_NAME/CosmoteerLoader.app" "$OUTPUT_ROOT/$PACKAGE_NAME.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.OUTPUT_ROOT }}/${{ env.PACKAGE_NAME }}.${{ matrix.extension }}
+          archive: false
+          if-no-files-found: error

@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using Cosmoteer.Game.Multiplayer;
+using Cosmoteer.Ships.Parts.Weapons;
+using Halfling.Serialization.Generic;
+
+namespace Cosmoteer.Ships.AI;
+
+/// <summary>
+/// The base class for ship AI modules that control weapon targets.
+/// </summary>
+internal abstract class AITargetingModule : IDisposable
+{
+	/// <summary>
+	/// Releases any unmanaged resources allocated by this module.
+	/// </summary>
+	public virtual void Dispose()
+	{
+	}
+
+	/// <summary>
+	/// Generates the integrity hash for this module.
+	/// </summary>
+	public virtual void GetIntegrityHash(IntegrityHash iHash)
+	{
+	}
+
+	/// <summary>
+	/// Called when the AI is attached to the specified ship.
+	/// </summary>
+	public virtual void OnAttached(Ship ship)
+	{
+	}
+
+	/// <summary>
+	/// Called when the AI is detaching from the specified ship.
+	/// </summary>
+	public virtual void OnDetaching(Ship ship)
+	{
+	}
+
+	/// <summary>
+	/// Called when the AI's ship is entering stasis.
+	/// </summary>
+	public virtual void OnEnteringStasis(Ship ship)
+	{
+	}
+
+	/// <summary>
+	/// Assigns targets to any or all of the specified weapons.
+	/// Any weapons whose targets have been assigned should be removed from the list.
+	/// </summary>
+	public abstract void TargetWeapons(Ship ship, ShipAI ai, List<Weapon> weapons);
+
+	/// <summary>
+	/// Writes the current state of this module to the specified GenericSerialWriter.
+	/// </summary>
+	public virtual void WriteTo(GenericSerialWriter writer)
+	{
+		if (writer == null)
+		{
+			throw new ArgumentNullException("writer");
+		}
+		writer.ReflectiveWrite(this);
+	}
+
+	/// <summary>
+	/// Reads the current state of this module from the specified GenericSerialReader.
+	/// </summary>
+	public virtual void ReadFrom(GenericSerialReader reader)
+	{
+		if (reader == null)
+		{
+			throw new ArgumentNullException("reader");
+		}
+		reader.ReflectiveRead(this);
+	}
+
+	/// <summary>
+	/// Creates a new object that is a copy of the current instance.
+	/// </summary>
+	public abstract AITargetingModule Clone(AIParameters? parameters);
+}
