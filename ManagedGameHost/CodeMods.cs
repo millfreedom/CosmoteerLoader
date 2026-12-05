@@ -13,7 +13,8 @@ using HarmonyLib;
 
 namespace ManagedGameHost;
 
-internal sealed class CodeMods(Func<string> profilePath, Action<string> log, Func<string, bool>? isGameDependency)
+internal sealed class CodeMods(Func<string> profilePath, Action<string> log, Func<string, bool>? isGameDependency,
+    ModSettingsRegistry modSettings)
 {
     internal sealed record Mod(string Folder, string Id, string Name);
 
@@ -364,7 +365,7 @@ internal sealed class CodeMods(Func<string> profilePath, Action<string> log, Fun
 
                         try
                         {
-                            InvokeInitializer(method);
+                            CosmoteerLoader.ModSettings.RunInitializer(modSettings, mod.Mod, () => InvokeInitializer(method));
                             log($"Code mod {mod.Mod.Id}: ran {type.FullName}.{method.Name} from {assembly.GetName().Name}.");
                         }
                         catch (Exception error) when (gamePhase)

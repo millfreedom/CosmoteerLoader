@@ -41,6 +41,28 @@ internal static class GameHooks
             game = null;
             throw;
         }
+
+        var settingsHarmony = new Harmony(PatchId + ".ModSettings");
+        try
+        {
+            api.InstallModSettings(settingsHarmony);
+        }
+        catch (Exception error)
+        {
+            settingsHarmony.UnpatchAll(settingsHarmony.Id);
+            Console.Error.WriteLine($"CosmoteerLoader could not install the Mod Settings tab: {error.GetBaseException()}");
+        }
+
+        var liveRulesHarmony = new Harmony(PatchId + ".LiveRuleSettings");
+        try
+        {
+            api.InstallLiveRuleSettings(liveRulesHarmony);
+        }
+        catch (Exception error)
+        {
+            liveRulesHarmony.UnpatchAll(liveRulesHarmony.Id);
+            Console.Error.WriteLine($"CosmoteerLoader could not install the live rules settings lookup: {error.GetBaseException()}");
+        }
     }
 
     private static void Patch(Harmony harmony, MethodBase method, string? prefix = null, string? postfix = null)
@@ -98,12 +120,18 @@ internal static class GameHooks
     private static void AfterModInfoCreated(object __instance, object __3, bool __4)
     {
         if (__4 && game!.CodeLoadingEnabled)
+        {
             game.AddCustomActions(__instance, __3);
+            game.RememberModSettingsReader(__instance, __3);
+        }
     }
 
     private static void AfterModListLoaded(bool __0, bool __1, IEnumerable __result, IList<(string, string)>? __4)
     {
-        if (__0 && __1 && __4 is not null && game!.CodeLoadingEnabled)
+        if (!__0 || !__1 || !game!.CodeLoadingEnabled)
+            return;
+        game.LoadModSettings(__result);
+        if (__4 is not null)
             game.AddModLoadWarnings(__result, __4);
     }
 
@@ -138,6 +166,8 @@ internal static class GameHooks
         private readonly Type actionList;
         private readonly object noReadFlags;
         private readonly FieldInfo actions;
+        private readonly ModSettingsRegistry modSettings;
+        private readonly RulesModSettings rulesModSettings;
         private StreamWriter? startupLog;
         private bool preloading;
 
@@ -152,7 +182,9 @@ internal static class GameHooks
             paths = GameType("Cosmoteer.Paths");
             app = HalflingType("Halfling.App");
             log = Method(HalflingType("Halfling.Logging.Logger"), "Log", [typeof(string)]);
-            CodeMods = new CodeMods(() => StaticValue(paths, "RootSavePath")!.ToString()!, Log, isGameDependency);
+            string ProfilePath() => StaticValue(paths, "RootSavePath")!.ToString()!;
+            modSettings = new ModSettingsRegistry(ProfilePath, Log);
+            CodeMods = new CodeMods(ProfilePath, Log, isGameDependency, modSettings);
 
             var modInfo = GameType("Cosmoteer.Mods.ModInfo");
             var genericReader = HalflingType("Halfling.Serialization.Generic.GenericSerialReader");
@@ -178,6 +210,8 @@ internal static class GameHooks
                 typeof(object).MakeByRefType(), flags, HalflingType("Halfling.Serialization.ProgressTracker"), typeof(MemberInfo)]);
             actionList = typeof(List<>).MakeGenericType(GameType("Cosmoteer.Mods.ModAction"));
             actions = Field(modInfo, "Actions");
+            rulesModSettings = new RulesModSettings(genericReader, HalflingType("Halfling.ObjectText.OTListNode"),
+                actionList, ReadFromPath, Log);
         }
 
         public MethodInfo ReadSettings { get; }
@@ -193,6 +227,12 @@ internal static class GameHooks
 
         public bool CodeLoadingEnabled =>
             StaticValue(gameApp, "IsNoModsMode") is false && StaticValue(gameApp, "IsDemo") is false;
+
+        public void InstallModSettings(Harmony harmony) =>
+            ModSettingsUi.Install(harmony, gameAssembly, halflingAssembly, modSettings.GetGroups, modSettings.Commit, Log);
+
+        public void InstallLiveRuleSettings(Harmony harmony) =>
+            LiveRuleSettings.Install(harmony, gameAssembly, modSettings.GetChoice);
 
         public void LoadBeforeMain(string? gameResources)
         {
@@ -356,16 +396,38 @@ internal static class GameHooks
 
         public void AddCustomActions(object mod, object reader)
         {
-            if (ReadFromPath(reader, "CustomActions", actionList) is not IList custom)
-                return;
+            if (ReadFromPath(reader, "CustomActions", actionList) is IList custom)
+                AppendActions(mod, custom);
+        }
+
+        public void RememberModSettingsReader(object mod, object reader) =>
+            rulesModSettings.RememberReader(mod, reader);
+
+        public void LoadModSettings(IEnumerable enabledMods)
+        {
+            var activeIds = new List<string>();
+            foreach (object item in enabledMods)
+            {
+                if (rulesModSettings.TakeReader(item) is not { } reader)
+                    continue;
+                var mod = GetMod(item);
+                activeIds.Add(mod.Id);
+                if (rulesModSettings.ReadSelectedActions(reader, mod.Id, mod.Name, modSettings) is { } selected)
+                    AppendActions(item, selected);
+            }
+            modSettings.SetActiveMods(activeIds);
+        }
+
+        private void AppendActions(object mod, IList additional)
+        {
             if (actions.GetValue(mod) is IList original)
             {
-                foreach (object? action in custom)
+                foreach (object? action in additional)
                     original.Add(action);
             }
             else
             {
-                actions.SetValue(mod, custom);
+                actions.SetValue(mod, additional);
             }
         }
 

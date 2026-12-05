@@ -32,6 +32,10 @@ Open **Mods** in the game, select a C# mod, and choose **Approve mod code…**. 
 
 Most mods written for [YAML](https://github.com/radistmorse/CosmoteerModLoader) should work fully in hosted sessions. Mods that depend on a particular Harmony build, write persistent files next to their DLLs, or call platform-specific native code may need adjustments.
 
+### Change mod settings
+
+Open **Settings → Mod Settings** from the title screen or pause menu in a hosted game. Each mod has a collapsible section. Hover over a control to read its description when available. **Apply** and **OK** save choices to `mod-settings.json` in the current Cosmoteer profile and publish the changed values to active mods immediately. Choices stay saved when a mod is disabled. Options that change startup rules take effect after restarting Cosmoteer.
+
 ## Build from source
 
 Install the .NET 10 SDK and Bash. On Windows, use Git Bash. Clone the repository and enter its directory.
@@ -82,3 +86,71 @@ public static class ExampleMod
 ```
 
 Put rules actions that reference your C# code under `CustomActions` in `mod.rules`. They run after `Actions`. Use the game profile for persistent settings or other files your mod writes. The launcher loads mod code and sibling files from a temporary copy.
+
+### Register settings from C#
+
+Reference the launcher's `ManagedGameHost.dll` with Copy Local disabled. Call the `CosmoteerLoader.ModSettings` methods from a loader initializer. Keys are scoped to the mod's manifest ID. Keep keys and choice values stable across updates to preserve saved preferences.
+
+```csharp
+using CosmoteerLoader;
+
+public static class ExampleMod
+{
+    private static ModSetting<bool> showHints = null!;
+
+    public static void GameLoadInitializer()
+    {
+        showHints = ModSettings.RegisterToggle("show_hints", "Show hints", true,
+            description: "Show this mod's hints in the game.");
+    }
+
+    public static bool ShouldShowHints() => showHints.Value;
+}
+```
+
+The API also provides `RegisterInteger`, `RegisterNumber`, `RegisterText`, and `RegisterChoice`. Numeric settings accept minimum and maximum values. Choice settings accept a list of `ModSettingChoice` values and labels. Each method returns a handle whose `Value` starts with the saved choice or declared default. Subscribe to `Changed` to react on the game's UI thread after **Apply** or **OK** saves the changes. All changed handles have their new values before any callback runs. Set `requiresRestart: true` when your mod consumes an option during startup.
+
+To listen to a choice declared in the same mod's `mod.rules`, call `ModSettings.ObserveChoice("display_style")` from your initializer and subscribe to the returned handle's `Changed` event. Its `Value` contains the selected choice ID once the game loads the mod's rules. It is `null` while the choice is unavailable. Read `Value` when initializing the behavior that consumes the setting. `Changed` fires on player edits saved through **Apply** or **OK**.
+
+### Register settings from mod.rules
+
+Add `ModSettings` to your manifest. Each option has a stable `ID`, a display `Name`, an optional `Description`, and a `Default` that matches one of its choice IDs. The selected choice's `Actions` run after the mod's `Actions` and `CustomActions` on startup, in the order the options are declared. Omit a choice's `Actions` when selecting it should leave the underlying rules as they are.
+
+```text
+ModSettings
+[
+    {
+        ID = starting_funds
+        Name = "Builder starting funds"
+        Description = "Sets the starting credits for new games on Builder difficulty."
+        Default = standard
+        Choices
+        [
+            {
+                ID = standard
+                Name = "Standard"
+            }
+            {
+                ID = increased
+                Name = "200,000 credits"
+                Actions
+                [
+                    {
+                        Action = Replace
+                        Replace = "<modes/career/career.rules>/EconDifficultyLevels/1/StartingMoney"
+                        With = 200000
+                    }
+                ]
+            }
+        ]
+    }
+]
+```
+
+### Read choices from live rules expressions
+
+Music and Codex visibility expressions can read a choice using `ModSetting(modId, settingId, fallbackChoiceId)`. This works in music fields such as `DynamicCondition` and `DynamicVolume` and in Codex fields such as `TempShowCondition`. The expression reads the saved selection each time the game evaluates it. Use an option with no choice actions for a setting that can take effect entirely during play.
+
+```text
+TempShowCondition = "? ModSetting('yourname.example', 'show_hints', 'off') == 'on'"
+```
