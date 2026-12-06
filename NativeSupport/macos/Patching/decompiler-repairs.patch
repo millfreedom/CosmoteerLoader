@@ -1,0 +1,1700 @@
+diff --git a/raw/Cosmoteer/Cosmoteer/Algorithms.cs b/baseline/Cosmoteer/Cosmoteer/Algorithms.cs
+index a57ede4..4a38e13 100644
+--- a/raw/Cosmoteer/Cosmoteer/Algorithms.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Algorithms.cs
+@@ -255 +255 @@ internal static class Algorithms
+-		targetPos.op_AdditionAssignment(targetVel * time);
++		targetPos += targetVel * time;
+@@ -269 +269 @@ internal static class Algorithms
+-		targetCenter.op_AdditionAssignment(targetVel * time);
++		targetCenter += targetVel * time;
+@@ -364 +364 @@ internal static class Algorithms
+-					velocity.op_AdditionAssignment(Mathx.Max(t * 0.25f, 0.1f) * totalRadius * normal);
++					velocity += Mathx.Max(t * 0.25f, 0.1f) * totalRadius * normal;
+@@ -369 +369 @@ internal static class Algorithms
+-					velocity.op_AdditionAssignment(Vector2.FromAngle(rand.Angle()) * randomAmount);
++					velocity += Vector2.FromAngle(rand.Angle()) * randomAmount;
+@@ -384 +384 @@ internal static class Algorithms
+-					center.op_AdditionAssignment(in velocity2);
++					center += velocity2;
+diff --git a/raw/Cosmoteer/Cosmoteer/Bullets/Death/BaseBulletDeath.cs b/baseline/Cosmoteer/Cosmoteer/Bullets/Death/BaseBulletDeath.cs
+index 859b1b1..d056f71 100644
+--- a/raw/Cosmoteer/Cosmoteer/Bullets/Death/BaseBulletDeath.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Bullets/Death/BaseBulletDeath.cs
+@@ -46 +46 @@ internal abstract class BaseBulletDeath : BulletComponent
+-					loc.op_AdditionAssignment(hitOffset.RotateAroundOrigin(Bullet.Physics.Body.Rotation));
++					loc += hitOffset.RotateAroundOrigin(Bullet.Physics.Body.Rotation);
+diff --git a/raw/Cosmoteer/Cosmoteer/Bullets/Graphics/BulletSpriteScaler.cs b/baseline/Cosmoteer/Cosmoteer/Bullets/Graphics/BulletSpriteScaler.cs
+index 2eb3498..49f7855 100644
+--- a/raw/Cosmoteer/Cosmoteer/Bullets/Graphics/BulletSpriteScaler.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Bullets/Graphics/BulletSpriteScaler.cs
+@@ -52 +52 @@ internal class BulletSpriteScaler : SceneComponent
+-			scale.op_MultiplicationAssignment(Mathx.Pow(_factorFrom.Factor, _factorFromExponent));
++			scale *= Mathx.Pow(_factorFrom.Factor, _factorFromExponent);
+diff --git a/raw/Cosmoteer/Cosmoteer/Bullets/Hits/BulletPenetratingHit.cs b/baseline/Cosmoteer/Cosmoteer/Bullets/Hits/BulletPenetratingHit.cs
+index 0ee9169..b7368e9 100644
+--- a/raw/Cosmoteer/Cosmoteer/Bullets/Hits/BulletPenetratingHit.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Bullets/Hits/BulletPenetratingHit.cs
+@@ -743 +743 @@ internal class BulletPenetratingHit : BulletComponent, IBulletComponentFactor
+-			offsetWorldPoint.op_AdditionAssignment(hitRules.Offset.RotateAroundOrigin(Bullet.Physics.Rotation));
++			offsetWorldPoint += hitRules.Offset.RotateAroundOrigin(Bullet.Physics.Rotation);
+diff --git a/raw/Cosmoteer/Cosmoteer/Bullets/Hits/BulletSimpleHit.cs b/baseline/Cosmoteer/Cosmoteer/Bullets/Hits/BulletSimpleHit.cs
+index d2af0d1..da1862a 100644
+--- a/raw/Cosmoteer/Cosmoteer/Bullets/Hits/BulletSimpleHit.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Bullets/Hits/BulletSimpleHit.cs
+@@ -271 +271 @@ internal class BulletSimpleHit : BulletComponent, IBulletComponentFactor
+-			offsetWorldPoint.op_AdditionAssignment(hitRules.Offset.RotateAroundOrigin(Bullet.Physics.Rotation));
++			offsetWorldPoint += hitRules.Offset.RotateAroundOrigin(Bullet.Physics.Rotation);
+diff --git a/raw/Cosmoteer/Cosmoteer/Bullets/Physics/BulletProximityAcceleration.cs b/baseline/Cosmoteer/Cosmoteer/Bullets/Physics/BulletProximityAcceleration.cs
+index 0091116..c4d31a2 100644
+--- a/raw/Cosmoteer/Cosmoteer/Bullets/Physics/BulletProximityAcceleration.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Bullets/Physics/BulletProximityAcceleration.cs
+@@ -44 +44 @@ internal class BulletProximityAcceleration : BulletComponent
+-			total.op_AdditionAssignment(GetShipsTotal(searchArea));
++			total += GetShipsTotal(searchArea);
+@@ -48 +48 @@ internal class BulletProximityAcceleration : BulletComponent
+-			total.op_AdditionAssignment(GetBulletsTotal(searchArea));
++			total += GetBulletsTotal(searchArea);
+@@ -87 +87 @@ internal class BulletProximityAcceleration : BulletComponent
+-				total.op_AdditionAssignment(delta.Normalize() * Mathx.Pow(Mathx.InverseLerp(searchArea.Radius, 0f, delta.Length), Rules.Falloff) * mass);
++				total += delta.Normalize() * Mathx.Pow(Mathx.InverseLerp(searchArea.Radius, 0f, delta.Length), Rules.Falloff) * mass;
+@@ -120 +120 @@ internal class BulletProximityAcceleration : BulletComponent
+-			total.op_AdditionAssignment(delta.Normalize() * Mathx.Pow(Mathx.InverseLerp(searchArea.Radius, 0f, delta.Length), Rules.Falloff));
++			total += delta.Normalize() * Mathx.Pow(Mathx.InverseLerp(searchArea.Radius, 0f, delta.Length), Rules.Falloff);
+diff --git a/raw/Cosmoteer/Cosmoteer/Crew/SpaceCrew.cs b/baseline/Cosmoteer/Cosmoteer/Crew/SpaceCrew.cs
+index f2b66c4..c01d9ab 100644
+--- a/raw/Cosmoteer/Cosmoteer/Crew/SpaceCrew.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Crew/SpaceCrew.cs
+@@ -991 +991 @@ internal class SpaceCrew : SimObject, CrewSoul.ICrewForm, IFocusTarget, SimCrewM
+-				worldDest.op_AdditionAssignment((curLoc - worldDest).Normalize() * _intermediateDest.Distance);
++				worldDest += (curLoc - worldDest).Normalize() * _intermediateDest.Distance;
+@@ -1008 +1008 @@ internal class SpaceCrew : SimObject, CrewSoul.ICrewForm, IFocusTarget, SimCrewM
+-				desiredVelocity.op_AdditionAssignment(in destVelocity);
++				desiredVelocity += destVelocity;
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/BaseBuildState.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/BaseBuildState.cs
+index e101860..43dcfed 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/BaseBuildState.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/BaseBuildState.cs
+@@ -850 +850 @@ internal abstract class BaseBuildState : BaseSelectionState
+-			offset.op_AdditionAssignment(in Rules.CrewPathOverlapSeparation);
++			offset += Rules.CrewPathOverlapSeparation;
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/BuildToolbox.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/BuildToolbox.cs
+index 18ff78a..f01acac 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/BuildToolbox.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/BuildToolbox.cs
+@@ -3843 +3843 @@ internal class BuildToolbox : LayoutBox, IBuildModeProvider, IShipToolbox
+-				cell.op_SubtractionAssignment(_largestShipBounds.Location);
++				cell -= _largestShipBounds.Location;
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/DoorBrushState.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/DoorBrushState.cs
+index ed195d6..d738c4b 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/DoorBrushState.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/DoorBrushState.cs
+@@ -379,2 +379,2 @@ internal class DoorBrushState : BaseBuildState
+-		using TempList<DoorLocation> toMirror = TempList<DoorLocation>.Alloc(mirroredDoors);
+-		foreach (DoorLocation item4 in toMirror)
++		using TempList<DoorLocation> nwseItems = TempList<DoorLocation>.Alloc(mirroredDoors);
++		foreach (DoorLocation item4 in nwseItems)
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/PartBrushState.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/PartBrushState.cs
+index 0311c09..c0021b0 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/PartBrushState.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/PartBrushState.cs
+@@ -411 +411 @@ internal class PartBrushState : BaseAddPartsState, TileBrush.IBrushable
+-			partLocOffset.op_AdditionAssignment(brush.CursorOffset);
++			partLocOffset += brush.CursorOffset;
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/SelectPartsState.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/SelectPartsState.cs
+index 80217ec..2a0ec8f 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/Build/SelectPartsState.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Build/SelectPartsState.cs
+@@ -1010 +1010 @@ internal class SelectPartsState : BaseBuildState, TileBrush.IBrushable, IBluepri
+-					totalColor.op_AdditionAssignment(part.Ship.Metadata.PartUIColorValues.Get(key, IsEditingBlueprints) ?? colorRules.Default);
++					totalColor += part.Ship.Metadata.PartUIColorValues.Get(key, IsEditingBlueprints) ?? colorRules.Default;
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/Paint/DecalBrushState.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Paint/DecalBrushState.cs
+index e2e48e8..13eabb6 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/Paint/DecalBrushState.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Paint/DecalBrushState.cs
+@@ -248 +248 @@ internal class DecalBrushState : BaseAddDecalsState, TileBrush.IBrushable
+-			decalLocOffset.op_AdditionAssignment(brush.CursorOffset);
++			decalLocOffset += brush.CursorOffset;
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/PartColorPickerButton.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/PartColorPickerButton.cs
+index 37928ff..9746673 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/PartColorPickerButton.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/PartColorPickerButton.cs
+@@ -212 +212 @@ internal class PartColorPickerButton : ImageButton
+-				totalColor.op_AdditionAssignment(uiColor.Color);
++				totalColor += uiColor.Color;
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/Resources/BaseResourcesState.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Resources/BaseResourcesState.cs
+index 1d2947e..ea04449 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/Resources/BaseResourcesState.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Resources/BaseResourcesState.cs
+@@ -130,3 +130,4 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-		TempHashSet<(T, MirrorAxis)> mirroredTiles = TempHashSet<(T, MirrorAxis)>.Alloc();
+-		Rect? uiTileRect;
+-		try
++		using TempHashSet<(T, MirrorAxis)> mirroredTiles = TempHashSet<(T, MirrorAxis)>.Alloc();
++		mirroredTiles.Add((unmirroredTile, (MirrorAxis)0));
++		Rect? uiTileRect = (unmirroredTile as BaseResourceStorage)?.Rules.UITileRect;
++		if ((ship.Metadata.BuildMirrorAxis & MirrorAxis.Vertical) != 0)
+@@ -134,3 +135,2 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-			mirroredTiles.Add((unmirroredTile, (MirrorAxis)0));
+-			uiTileRect = (unmirroredTile as BaseResourceStorage)?.Rules.UITileRect;
+-			if ((ship.Metadata.BuildMirrorAxis & MirrorAxis.Vertical) != 0)
++			using TempList<(T, MirrorAxis)> tilesToMirror = TempList<(T, MirrorAxis)>.Alloc(mirroredTiles);
++			foreach (var item in tilesToMirror)
+@@ -138,2 +138,4 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-				using TempList<(T, MirrorAxis)> tilesToMirror = TempList<(T, MirrorAxis)>.Alloc(mirroredTiles);
+-				foreach (var item in tilesToMirror)
++				T tile = item.Item1;
++				MirrorAxis axis = item.Item2;
++				IntVector2? intVector = _GetCell(tile);
++				if (intVector.HasValue)
+@@ -141,4 +143,5 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-					T tile = item.Item1;
+-					MirrorAxis axis = item.Item2;
+-					IntVector2? intVector = _GetCell(tile);
+-					if (intVector.HasValue)
++					IntVector2 cell = intVector.GetValueOrDefault();
++					IntVector2 cellX = Ship.MirrorCellX(cell, ship.Metadata.GetBuildCenterlineX());
++					MirrorAxis newAxis = axis | MirrorAxis.Vertical;
++					T tileX = _GetTile(cellX, newAxis);
++					if (tileX != null)
+@@ -146,8 +149 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-						IntVector2 cell = intVector.GetValueOrDefault();
+-						IntVector2 cellX = Ship.MirrorCellX(cell, ship.Metadata.GetBuildCenterlineX());
+-						MirrorAxis newAxis = axis | MirrorAxis.Vertical;
+-						T tileX = _GetTile(cellX, newAxis);
+-						if (tileX != null)
+-						{
+-							yield return (Tile: tileX, Mirror: newAxis);
+-						}
++						yield return (Tile: tileX, Mirror: newAxis);
+@@ -157 +153,5 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-			if ((ship.Metadata.BuildMirrorAxis & MirrorAxis.Horizontal) != 0)
++		}
++		if ((ship.Metadata.BuildMirrorAxis & MirrorAxis.Horizontal) != 0)
++		{
++			using TempList<(T, MirrorAxis)> tilesToMirror = TempList<(T, MirrorAxis)>.Alloc(mirroredTiles);
++			foreach (var item2 in tilesToMirror)
+@@ -159,2 +159,4 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-				using TempList<(T, MirrorAxis)> tilesToMirror = TempList<(T, MirrorAxis)>.Alloc(mirroredTiles);
+-				foreach (var item2 in tilesToMirror)
++				T tile2 = item2.Item1;
++				MirrorAxis axis2 = item2.Item2;
++				IntVector2? intVector = _GetCell(tile2);
++				if (intVector.HasValue)
+@@ -162,4 +164,5 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-					T tile2 = item2.Item1;
+-					MirrorAxis axis2 = item2.Item2;
+-					IntVector2? intVector = _GetCell(tile2);
+-					if (intVector.HasValue)
++					IntVector2 cell2 = intVector.GetValueOrDefault();
++					IntVector2 cellY = Ship.MirrorCellY(cell2, ship.Metadata.GetBuildCenterlineY());
++					MirrorAxis newAxis2 = axis2 | MirrorAxis.Horizontal;
++					T tileY = _GetTile(cellY, newAxis2);
++					if (tileY != null)
+@@ -167,8 +170 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-						IntVector2 cell2 = intVector.GetValueOrDefault();
+-						IntVector2 cellY = Ship.MirrorCellY(cell2, ship.Metadata.GetBuildCenterlineY());
+-						MirrorAxis newAxis2 = axis2 | MirrorAxis.Horizontal;
+-						T tileY = _GetTile(cellY, newAxis2);
+-						if (tileY != null)
+-						{
+-							yield return (Tile: tileY, Mirror: newAxis2);
+-						}
++						yield return (Tile: tileY, Mirror: newAxis2);
+@@ -178 +174,5 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-			if ((ship.Metadata.BuildMirrorAxis & MirrorAxis.DiagonalNESW) != 0)
++		}
++		if ((ship.Metadata.BuildMirrorAxis & MirrorAxis.DiagonalNESW) != 0)
++		{
++			using TempList<(T, MirrorAxis)> tilesToMirror = TempList<(T, MirrorAxis)>.Alloc(mirroredTiles);
++			foreach (var item3 in tilesToMirror)
+@@ -180,2 +180,4 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-				using TempList<(T, MirrorAxis)> tilesToMirror = TempList<(T, MirrorAxis)>.Alloc(mirroredTiles);
+-				foreach (var item3 in tilesToMirror)
++				T tile3 = item3.Item1;
++				MirrorAxis axis3 = item3.Item2;
++				IntVector2? intVector = _GetCell(tile3);
++				if (intVector.HasValue)
+@@ -183,4 +185,5 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-					T tile3 = item3.Item1;
+-					MirrorAxis axis3 = item3.Item2;
+-					IntVector2? intVector = _GetCell(tile3);
+-					if (intVector.HasValue)
++					IntVector2 cell3 = intVector.GetValueOrDefault();
++					IntVector2 cellNESW = Ship.MirrorCellNESW(cell3, ship.Metadata.GetBuildCenterlineNESW());
++					MirrorAxis newAxis3 = axis3 | MirrorAxis.DiagonalNESW;
++					T tileNESW = _GetTile(cellNESW, newAxis3);
++					if (tileNESW != null)
+@@ -188,8 +191 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-						IntVector2 cell3 = intVector.GetValueOrDefault();
+-						IntVector2 cellNESW = Ship.MirrorCellNESW(cell3, ship.Metadata.GetBuildCenterlineNESW());
+-						MirrorAxis newAxis3 = axis3 | MirrorAxis.DiagonalNESW;
+-						T tileNESW = _GetTile(cellNESW, newAxis3);
+-						if (tileNESW != null)
+-						{
+-							yield return (Tile: tileNESW, Mirror: newAxis3);
+-						}
++						yield return (Tile: tileNESW, Mirror: newAxis3);
+@@ -199,6 +195,12 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-			if ((ship.Metadata.BuildMirrorAxis & MirrorAxis.DiagonalNWSE) == 0)
+-			{
+-				yield break;
+-			}
+-			using TempList<(T, MirrorAxis)> tilesToMirror = TempList<(T, MirrorAxis)>.Alloc(mirroredTiles);
+-			foreach (var item4 in tilesToMirror)
++		}
++		if ((ship.Metadata.BuildMirrorAxis & MirrorAxis.DiagonalNWSE) == 0)
++		{
++			yield break;
++		}
++		using TempList<(T, MirrorAxis)> nwseTiles = TempList<(T, MirrorAxis)>.Alloc(mirroredTiles);
++		foreach (var item4 in nwseTiles)
++		{
++			T tile4 = item4.Item1;
++			MirrorAxis axis4 = item4.Item2;
++			IntVector2? intVector = _GetCell(tile4);
++			if (intVector.HasValue)
+@@ -206,4 +208,5 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-				T tile4 = item4.Item1;
+-				MirrorAxis axis4 = item4.Item2;
+-				IntVector2? intVector = _GetCell(tile4);
+-				if (intVector.HasValue)
++				IntVector2 cell4 = intVector.GetValueOrDefault();
++				IntVector2 cellNWSE = Ship.MirrorCellNWSE(cell4, ship.Metadata.GetBuildCenterlineNWSE());
++				MirrorAxis newAxis4 = axis4 | MirrorAxis.DiagonalNWSE;
++				T tileNWSE = _GetTile(cellNWSE, newAxis4);
++				if (tileNWSE != null)
+@@ -211,8 +214 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-					IntVector2 cell4 = intVector.GetValueOrDefault();
+-					IntVector2 cellNWSE = Ship.MirrorCellNWSE(cell4, ship.Metadata.GetBuildCenterlineNWSE());
+-					MirrorAxis newAxis4 = axis4 | MirrorAxis.DiagonalNWSE;
+-					T tileNWSE = _GetTile(cellNWSE, newAxis4);
+-					if (tileNWSE != null)
+-					{
+-						yield return (Tile: tileNWSE, Mirror: newAxis4);
+-					}
++					yield return (Tile: tileNWSE, Mirror: newAxis4);
+@@ -222 +218,2 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-		finally
++
++		T? _GetTile(IntVector2 mirroredCell, MirrorAxis item)
+@@ -224 +221,2 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-			if (mirroredTiles != null)
++			Part mirroredPart = ship.Parts[mirroredCell];
++			if (mirroredPart == null)
+@@ -226 +224 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-				((IDisposable)mirroredTiles).Dispose();
++				return null;
+@@ -228 +226 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-			T? _GetTile(IntVector2 mirroredCell, MirrorAxis item)
++			if (typed | ui)
+@@ -230,2 +228 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-				Part mirroredPart = ship.Parts[mirroredCell];
+-				if (mirroredPart == null)
++				foreach (BaseResourceStorage storage in BaseResourceStorage.GetAllOfTypeOnPart(ResourceRules.Stackable, mirroredPart))
+@@ -233,5 +230,2 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-					return null;
+-				}
+-				if (typed | ui)
+-				{
+-					foreach (BaseResourceStorage storage in BaseResourceStorage.GetAllOfTypeOnPart(ResourceRules.Stackable, mirroredPart))
++					BaseResourceStorage baseResourceStorage = storage;
++					if (!(baseResourceStorage is TypedResourceGrid trg))
+@@ -239,9 +233 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-						BaseResourceStorage baseResourceStorage = storage;
+-						if (!(baseResourceStorage is TypedResourceGrid trg))
+-						{
+-							if (baseResourceStorage == null)
+-							{
+-								continue;
+-							}
+-						}
+-						else if (typed && !uiTileRect.HasValue)
++						if (baseResourceStorage == null)
+@@ -249,5 +234,0 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-							T mirroredTile = (T)(object)trg.GetShipCellTile(mirroredCell);
+-							if (mirroredTile != null && mirroredTiles.Add((mirroredTile, item)))
+-							{
+-								return mirroredTile;
+-							}
+@@ -256 +237,5 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-						if (ui && uiTileRect.HasValue)
++					}
++					else if (typed && !uiTileRect.HasValue)
++					{
++						T mirroredTile = (T)(object)trg.GetShipCellTile(mirroredCell);
++						if (mirroredTile != null && mirroredTiles.Add((mirroredTile, item)))
+@@ -258,6 +243 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-							Rect? uITileRect = storage.Rules.UITileRect;
+-							Rect? rect = uiTileRect;
+-							if (uITileRect.HasValue == rect.HasValue && (!uITileRect.HasValue || uITileRect.GetValueOrDefault() == rect.GetValueOrDefault()) && mirroredTiles.Add(((T)(object)storage, item)))
+-							{
+-								return (T)(object)storage;
+-							}
++							return mirroredTile;
+@@ -264,0 +245 @@ internal abstract class BaseResourcesState : BaseSelectionState
++						continue;
+@@ -266,4 +247 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-				}
+-				if (flex)
+-				{
+-					foreach (FlexResourceGrid frg in FlexResourceGrid.GetAllOnPart(mirroredPart))
++					if (ui && uiTileRect.HasValue)
+@@ -271,2 +249,3 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-						T mirroredTile2 = (T)(object)frg.GetShipCellTile(mirroredCell);
+-						if (mirroredTile2 != null && mirroredTiles.Add((mirroredTile2, item)))
++						Rect? uITileRect = storage.Rules.UITileRect;
++						Rect? rect = uiTileRect;
++						if (uITileRect.HasValue == rect.HasValue && (!uITileRect.HasValue || uITileRect.GetValueOrDefault() == rect.GetValueOrDefault()) && mirroredTiles.Add(((T)(object)storage, item)))
+@@ -274 +253 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-							return mirroredTile2;
++							return (T)(object)storage;
+@@ -278 +257,4 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-				if (airlock)
++			}
++			if (flex)
++			{
++				foreach (FlexResourceGrid frg in FlexResourceGrid.GetAllOnPart(mirroredPart))
+@@ -280,2 +262,2 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-					T mirroredTile3 = (T)(object)Airlock.GetOnPart(mirroredPart);
+-					if (mirroredTile3 != null && mirroredTiles.Add((mirroredTile3, item)))
++					T mirroredTile2 = (T)(object)frg.GetShipCellTile(mirroredCell);
++					if (mirroredTile2 != null && mirroredTiles.Add((mirroredTile2, item)))
+@@ -283 +265 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-						return mirroredTile3;
++						return mirroredTile2;
+@@ -286 +267,0 @@ internal abstract class BaseResourcesState : BaseSelectionState
+-				return null;
+@@ -287,0 +269,9 @@ internal abstract class BaseResourcesState : BaseSelectionState
++			if (airlock)
++			{
++				T mirroredTile3 = (T)(object)Airlock.GetOnPart(mirroredPart);
++				if (mirroredTile3 != null && mirroredTiles.Add((mirroredTile3, item)))
++				{
++					return mirroredTile3;
++				}
++			}
++			return null;
+@@ -288,0 +279 @@ internal abstract class BaseResourcesState : BaseSelectionState
++
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/Resources/ResourcesToolbox.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Resources/ResourcesToolbox.cs
+index dc6cf01..9c90a7c 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/Resources/ResourcesToolbox.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/Resources/ResourcesToolbox.cs
+@@ -1542 +1542 @@ internal class ResourcesToolbox : LayoutBox, IShipToolbox
+-					worldLoc.op_AdditionAssignment(Rules.TileCountTextOffset.RotateAroundOrigin(Sim.Camera.WorldRotation));
++					worldLoc += Rules.TileCountTextOffset.RotateAroundOrigin(Sim.Camera.WorldRotation);
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/Gui/ShipIconButton.cs b/baseline/Cosmoteer/Cosmoteer/Game/Gui/ShipIconButton.cs
+index 6482afa..179ad51 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/Gui/ShipIconButton.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/Gui/ShipIconButton.cs
+@@ -85 +85 @@ internal class ShipIconButton : Button
+-				ghostColor.op_MultiplicationAssignment(in Rules.ShipLogoColorFactor);
++				ghostColor *= Rules.ShipLogoColorFactor;
+diff --git a/raw/Cosmoteer/Cosmoteer/Game/SelectionStates/LocalFtlJumpState.cs b/baseline/Cosmoteer/Cosmoteer/Game/SelectionStates/LocalFtlJumpState.cs
+index eba63af..21826c5 100644
+--- a/raw/Cosmoteer/Cosmoteer/Game/SelectionStates/LocalFtlJumpState.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Game/SelectionStates/LocalFtlJumpState.cs
+@@ -91 +91 @@ internal class LocalFtlJumpState : BaseSelectionState
+-			requiredSize.op_MultiplicationAssignment(2f * GameApp.Rules.Simulation.Camera.FTLZoomOutBufferMult);
++			requiredSize *= 2f * GameApp.Rules.Simulation.Camera.FTLZoomOutBufferMult;
+diff --git a/raw/Cosmoteer/Cosmoteer/Generators/Galaxies/FactionsSpawner.cs b/baseline/Cosmoteer/Cosmoteer/Generators/Galaxies/FactionsSpawner.cs
+index b200607..aac920b 100644
+--- a/raw/Cosmoteer/Cosmoteer/Generators/Galaxies/FactionsSpawner.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Generators/Galaxies/FactionsSpawner.cs
+@@ -114 +114 @@ internal class FactionsSpawner : GalaxySpawner
+-						move.op_AdditionAssignment((loc - otherLoc).Normalize() * Mathx.Max(1f - loc.DistanceTo(in otherLoc) / bounds.Radius, 0f) * fsr2.AvoidOtherFactionsStrength * bounds.Radius);
++						move += (loc - otherLoc).Normalize() * Mathx.Max(1f - loc.DistanceTo(in otherLoc) / bounds.Radius, 0f) * fsr2.AvoidOtherFactionsStrength * bounds.Radius;
+diff --git a/raw/Cosmoteer/Cosmoteer/Generators/Simulation/SimObjectSpawner.cs b/baseline/Cosmoteer/Cosmoteer/Generators/Simulation/SimObjectSpawner.cs
+index d1fb6d5..dd34c03 100644
+--- a/raw/Cosmoteer/Cosmoteer/Generators/Simulation/SimObjectSpawner.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Generators/Simulation/SimObjectSpawner.cs
+@@ -729 +729,3 @@ internal abstract class SimObjectSpawner : SimSpawner
+-			ret.Add(FtlGate.GetGates(sim).MinBy(_GetGateTier).DetWorldCenter);
++			ret.Add(FtlGate.GetGates(sim)
++				.MinBy(gate => gameMode.GetMapNodeData(gate.DestinationNode).TierRange.Value.Min)
++				.DetWorldCenter);
+diff --git a/raw/Cosmoteer/Cosmoteer/Generators/Textures/TextureLayer.cs b/baseline/Cosmoteer/Cosmoteer/Generators/Textures/TextureLayer.cs
+index 1d2c712..80634e3 100644
+--- a/raw/Cosmoteer/Cosmoteer/Generators/Textures/TextureLayer.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Generators/Textures/TextureLayer.cs
+@@ -100 +100 @@ internal abstract class TextureLayer
+-		c.op_MultiplicationAssignment(ColorScale);
++		c *= ColorScale;
+diff --git a/raw/Cosmoteer/Cosmoteer/Gui/Spinner.cs b/baseline/Cosmoteer/Cosmoteer/Gui/Spinner.cs
+index 631a4be..519b99b 100644
+--- a/raw/Cosmoteer/Cosmoteer/Gui/Spinner.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Gui/Spinner.cs
+@@ -32,4 +32,4 @@ internal class Spinner : Widget
+-		q.V1.Color.op_MultiplicationAssignment(in colorScale);
+-		q.V2.Color.op_MultiplicationAssignment(in colorScale);
+-		q.V3.Color.op_MultiplicationAssignment(in colorScale);
+-		q.V4.Color.op_MultiplicationAssignment(in colorScale);
++		q.V1.Color *= colorScale;
++		q.V2.Color *= colorScale;
++		q.V3.Color *= colorScale;
++		q.V4.Color *= colorScale;
+diff --git a/raw/Cosmoteer/Cosmoteer/Gui/WidgetRules.cs b/baseline/Cosmoteer/Cosmoteer/Gui/WidgetRules.cs
+index a37a010..fb96a75 100644
+--- a/raw/Cosmoteer/Cosmoteer/Gui/WidgetRules.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Gui/WidgetRules.cs
+@@ -521 +521 @@ internal class WidgetRules
+-		bool requiresSetup = true;
++        bool requiresSetup = true;
+@@ -667 +667 @@ internal class WidgetRules
+-		void _DrawSprite(GuiSprite sprite, NineSliceFlags flags)
++		void _DrawSprite(GuiSprite sprite, NineSliceFlags flags, in Matrix uiToPixel, in IntRect pixelRect)
+@@ -672,2 +672,2 @@ internal class WidgetRules
+-				Rect uiPixelRect = P_2.uiToPixel.TransformRect(in uiRect);
+-				Rect uvRect = new Rect((uiPixelRect.X - (float)P_2.pixelRect.X) / (float)P_2.pixelRect.Width, (uiPixelRect.Y - (float)P_2.pixelRect.Y) / (float)P_2.pixelRect.Height, uiPixelRect.Width / (float)P_2.pixelRect.Width, uiPixelRect.Height / (float)P_2.pixelRect.Height);
++				Rect uiPixelRect = uiToPixel.TransformRect(in uiRect);
++				Rect uvRect = new Rect((uiPixelRect.X - (float)pixelRect.X) / (float)pixelRect.Width, (uiPixelRect.Y - (float)pixelRect.Y) / (float)pixelRect.Height, uiPixelRect.Width / (float)pixelRect.Width, uiPixelRect.Height / (float)pixelRect.Height);
+@@ -718 +718 @@ internal class WidgetRules
+-					direction.op_MultiplicationAssignment(colorScale.A);
++					direction *= colorScale.A;
+@@ -720,9 +720,9 @@ internal class WidgetRules
+-					_DrawSprite(nineSlice.TopLeftSprite, NineSliceFlags.Left | NineSliceFlags.Top);
+-					_DrawSprite(nineSlice.TopSprite, NineSliceFlags.Top);
+-					_DrawSprite(nineSlice.TopRightSprite, NineSliceFlags.Top | NineSliceFlags.Right);
+-					_DrawSprite(nineSlice.LeftSprite, NineSliceFlags.Left);
+-					_DrawSprite(nineSlice.CenterSprite, NineSliceFlags.Center);
+-					_DrawSprite(nineSlice.RightSprite, NineSliceFlags.Right);
+-					_DrawSprite(nineSlice.BottomLeftSprite, NineSliceFlags.Left | NineSliceFlags.Bottom);
+-					_DrawSprite(nineSlice.BottomSprite, NineSliceFlags.Bottom);
+-					_DrawSprite(nineSlice.BottomRightSprite, NineSliceFlags.Right | NineSliceFlags.Bottom);
++					_DrawSprite(nineSlice.TopLeftSprite, NineSliceFlags.Left | NineSliceFlags.Top, in uiToPixel, in pixelRect);
++					_DrawSprite(nineSlice.TopSprite, NineSliceFlags.Top, in uiToPixel, in pixelRect);
++					_DrawSprite(nineSlice.TopRightSprite, NineSliceFlags.Top | NineSliceFlags.Right, in uiToPixel, in pixelRect);
++					_DrawSprite(nineSlice.LeftSprite, NineSliceFlags.Left, in uiToPixel, in pixelRect);
++					_DrawSprite(nineSlice.CenterSprite, NineSliceFlags.Center, in uiToPixel, in pixelRect);
++					_DrawSprite(nineSlice.RightSprite, NineSliceFlags.Right, in uiToPixel, in pixelRect);
++					_DrawSprite(nineSlice.BottomLeftSprite, NineSliceFlags.Left | NineSliceFlags.Bottom, in uiToPixel, in pixelRect);
++					_DrawSprite(nineSlice.BottomSprite, NineSliceFlags.Bottom, in uiToPixel, in pixelRect);
++					_DrawSprite(nineSlice.BottomRightSprite, NineSliceFlags.Right | NineSliceFlags.Bottom, in uiToPixel, in pixelRect);
+diff --git a/raw/Cosmoteer/Cosmoteer/Modes/Creative/SelectionStates/SelectObjects/SOSWidget.cs b/baseline/Cosmoteer/Cosmoteer/Modes/Creative/SelectionStates/SelectObjects/SOSWidget.cs
+index cf1678e..0d703b5 100644
+--- a/raw/Cosmoteer/Cosmoteer/Modes/Creative/SelectionStates/SelectObjects/SOSWidget.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Modes/Creative/SelectionStates/SelectObjects/SOSWidget.cs
+@@ -120 +120 @@ internal abstract class SOSWidget<TObj> : ISOSWidget where TObj : ISelectableSim
+-		size.op_MultiplicationAssignment(pixelToWorldScale * GuiRoot.GlobalUIScale);
++		size *= pixelToWorldScale * GuiRoot.GlobalUIScale;
+diff --git a/raw/Cosmoteer/Cosmoteer/Modes/Creative/SelectionStates/SetNebulaTypeState.cs b/baseline/Cosmoteer/Cosmoteer/Modes/Creative/SelectionStates/SetNebulaTypeState.cs
+index 7d7f74a..524a5b7 100644
+--- a/raw/Cosmoteer/Cosmoteer/Modes/Creative/SelectionStates/SetNebulaTypeState.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Modes/Creative/SelectionStates/SetNebulaTypeState.cs
+@@ -99,3 +99,3 @@ internal class SetNebulaTypeState : BaseSelectionState
+-		c0.op_MultiplicationAssignment(triSize);
+-		c1.op_MultiplicationAssignment(triSize);
+-		c2.op_MultiplicationAssignment(triSize);
++		c0 *= triSize;
++		c1 *= triSize;
++		c2 *= triSize;
+diff --git a/raw/Cosmoteer/Cosmoteer/Modes/Pvp/BuildBattle/BuildBattleCapturePoint.cs b/baseline/Cosmoteer/Cosmoteer/Modes/Pvp/BuildBattle/BuildBattleCapturePoint.cs
+index de3f131..dc8f8f2 100644
+--- a/raw/Cosmoteer/Cosmoteer/Modes/Pvp/BuildBattle/BuildBattleCapturePoint.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Modes/Pvp/BuildBattle/BuildBattleCapturePoint.cs
+@@ -349 +349 @@ internal class BuildBattleCapturePoint : SceneComponent
+-		color.op_MultiplicationAssignment(Color.Lerp(in Color.White, in Rules.TransitionColorMultiply, Mathx.Wave(colorT, 1f)));
++		color *= Color.Lerp(in Color.White, in Rules.TransitionColorMultiply, Mathx.Wave(colorT, 1f));
+diff --git a/raw/Cosmoteer/Cosmoteer/Modes/Pvp/BuildBattle/BuildBattleSimModeManager.cs b/baseline/Cosmoteer/Cosmoteer/Modes/Pvp/BuildBattle/BuildBattleSimModeManager.cs
+index 7067436..3c8ab14 100644
+--- a/raw/Cosmoteer/Cosmoteer/Modes/Pvp/BuildBattle/BuildBattleSimModeManager.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Modes/Pvp/BuildBattle/BuildBattleSimModeManager.cs
+@@ -692 +692 @@ internal class BuildBattleSimModeManager : PvpSimModeManager
+-					spawnPos.op_AdditionAssignment(in circle.Center);
++					spawnPos += circle.Center;
+diff --git a/raw/Cosmoteer/Cosmoteer/Modes/Pvp/Domination/CapturePoint.cs b/baseline/Cosmoteer/Cosmoteer/Modes/Pvp/Domination/CapturePoint.cs
+index efb0435..e5f05da 100644
+--- a/raw/Cosmoteer/Cosmoteer/Modes/Pvp/Domination/CapturePoint.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Modes/Pvp/Domination/CapturePoint.cs
+@@ -341 +341 @@ internal class CapturePoint : SceneComponent
+-		color.op_MultiplicationAssignment(Color.Lerp(in Color.White, in Rules.TransitionColorMultiply, Mathx.Wave(colorT, 1f)));
++		color *= Color.Lerp(in Color.White, in Rules.TransitionColorMultiply, Mathx.Wave(colorT, 1f));
+diff --git a/raw/Cosmoteer/Cosmoteer/Modes/SimModeManager.cs b/baseline/Cosmoteer/Cosmoteer/Modes/SimModeManager.cs
+index 8fd3b06..b5eec03 100644
+--- a/raw/Cosmoteer/Cosmoteer/Modes/SimModeManager.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Modes/SimModeManager.cs
+@@ -728 +728 @@ internal class SimModeManager : IDisposable, IGenericSerializable
+-		color.op_MultiplicationAssignment(in Sim.Rules.SimGui.ShipTextColorFactor);
++		color *= Sim.Rules.SimGui.ShipTextColorFactor;
+diff --git a/raw/Cosmoteer/Cosmoteer/Nebulas/SimNebulasManager.cs b/baseline/Cosmoteer/Cosmoteer/Nebulas/SimNebulasManager.cs
+index 489668b..6070732 100644
+--- a/raw/Cosmoteer/Cosmoteer/Nebulas/SimNebulasManager.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Nebulas/SimNebulasManager.cs
+@@ -1249,8 +1248,0 @@ internal class SimNebulasManager : SimComponent, IDisposable
+-			void _Intersect(Vector2 p0, Vector2 p1, int tri)
+-			{
+-				if (tri != cameFrom && GeometryHelpers.TryGetLineIntersectionT(in start, in end, in p0, in p1, out pathT, out edgeT) && edgeT >= 0f && edgeT <= 1f && pathT >= minT && pathT <= 1f && pathT > bestT)
+-				{
+-					bestTri = tri;
+-					bestT = pathT;
+-				}
+-			}
+@@ -1332 +1324 @@ internal class SimNebulasManager : SimComponent, IDisposable
+-		circle.Center.op_DivisionAssignment(triSize);
++		circle.Center /= triSize;
+@@ -1558,3 +1550,3 @@ internal class SimNebulasManager : SimComponent, IDisposable
+-		c0.op_MultiplicationAssignment(triSize);
+-		c1.op_MultiplicationAssignment(triSize);
+-		c2.op_MultiplicationAssignment(triSize);
++		c0 *= triSize;
++		c1 *= triSize;
++		c2 *= triSize;
+@@ -1810,3 +1802,3 @@ internal class SimNebulasManager : SimComponent, IDisposable
+-		corner0.op_MultiplicationAssignment(triSize);
+-		corner1.op_MultiplicationAssignment(triSize);
+-		corner2.op_MultiplicationAssignment(triSize);
++		corner0 *= triSize;
++		corner1 *= triSize;
++		corner2 *= triSize;
+@@ -2091,3 +2083,3 @@ internal class SimNebulasManager : SimComponent, IDisposable
+-			corner0.op_MultiplicationAssignment(triSize);
+-			corner1.op_MultiplicationAssignment(triSize);
+-			corner2.op_MultiplicationAssignment(triSize);
++			corner0 *= triSize;
++			corner1 *= triSize;
++			corner2 *= triSize;
+@@ -2389,3 +2381,3 @@ internal class SimNebulasManager : SimComponent, IDisposable
+-		c0.op_MultiplicationAssignment(triSize);
+-		c1.op_MultiplicationAssignment(triSize);
+-		c2.op_MultiplicationAssignment(triSize);
++		c0 *= triSize;
++		c1 *= triSize;
++		c2 *= triSize;
+diff --git a/raw/Cosmoteer/Cosmoteer/Nebulas/TriCoord.cs b/baseline/Cosmoteer/Cosmoteer/Nebulas/TriCoord.cs
+index 5f6b064..8634a73 100644
+--- a/raw/Cosmoteer/Cosmoteer/Nebulas/TriCoord.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Nebulas/TriCoord.cs
+@@ -101,3 +101,3 @@ internal record struct TriCoord(int X, int Y) : IComparable<TriCoord>
+-		corner0.op_MultiplicationAssignment(triSize);
+-		corner1.op_MultiplicationAssignment(triSize);
+-		corner2.op_MultiplicationAssignment(triSize);
++		corner0 *= triSize;
++		corner1 *= triSize;
++		corner2 *= triSize;
+@@ -144,2 +144,2 @@ internal record struct TriCoord(int X, int Y) : IComparable<TriCoord>
+-		edge.Point1.op_MultiplicationAssignment(triSize);
+-		edge.Point2.op_MultiplicationAssignment(triSize);
++		edge.Point1 *= triSize;
++		edge.Point2 *= triSize;
+diff --git a/raw/Cosmoteer/Cosmoteer/Resources/SimNuggetManager.cs b/baseline/Cosmoteer/Cosmoteer/Resources/SimNuggetManager.cs
+index 7dc2942..d0bb883 100644
+--- a/raw/Cosmoteer/Cosmoteer/Resources/SimNuggetManager.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Resources/SimNuggetManager.cs
+@@ -779 +779 @@ internal class SimNuggetManager : SimComponent, IReadOnlyCollection<Nugget>, IEn
+-				vel.op_AdditionAssignment(Vector2.FromAngle(Sim.Rand.Direction()) * Sim.Rand.Single(Rules.DropLinearVelocity));
++				vel += Vector2.FromAngle(Sim.Rand.Direction()) * Sim.Rand.Single(Rules.DropLinearVelocity);
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/AI/StrategyModules/AIFleeFromEnemiesModule.cs b/baseline/Cosmoteer/Cosmoteer/Ships/AI/StrategyModules/AIFleeFromEnemiesModule.cs
+index 863dcde..a79a978 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/AI/StrategyModules/AIFleeFromEnemiesModule.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/AI/StrategyModules/AIFleeFromEnemiesModule.cs
+@@ -72 +72 @@ internal class AIFleeFromEnemiesModule : AIStrategyModule
+-				totalNormalAway.op_AdditionAssignment((ourCenter - other.DetWorldCenter).Normalize());
++				totalNormalAway += (ourCenter - other.DetWorldCenter).Normalize();
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/AI/TacticsModules/AIRandomAttackAngleModule.cs b/baseline/Cosmoteer/Cosmoteer/Ships/AI/TacticsModules/AIRandomAttackAngleModule.cs
+index 947d615..fffc8dd 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/AI/TacticsModules/AIRandomAttackAngleModule.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/AI/TacticsModules/AIRandomAttackAngleModule.cs
+@@ -77 +77 @@ internal class AIRandomAttackAngleModule : AITacticsModule
+-								totalAngle.op_SubtractionAssignment(Vector2.FromAngle(d));
++								totalAngle -= Vector2.FromAngle(d);
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Blueprints/Graphics/BasePartNetworkRouteLine.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Blueprints/Graphics/BasePartNetworkRouteLine.cs
+index 4adcb06..d4f079d 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Blueprints/Graphics/BasePartNetworkRouteLine.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Blueprints/Graphics/BasePartNetworkRouteLine.cs
+@@ -35 +35 @@ internal abstract class BasePartNetworkRouteLine
+-				color.op_MultiplicationAssignment(in disconnectedColor);
++				color *= disconnectedColor;
+@@ -44 +44 @@ internal abstract class BasePartNetworkRouteLine
+-				color.op_MultiplicationAssignment(in unroutableColor);
++				color *= unroutableColor;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Blueprints/Graphics/BlueprintPartBlendSpriteRules.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Blueprints/Graphics/BlueprintPartBlendSpriteRules.cs
+index dcca4a6..c1915ce 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Blueprints/Graphics/BlueprintPartBlendSpriteRules.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Blueprints/Graphics/BlueprintPartBlendSpriteRules.cs
+@@ -138 +138 @@ internal class BlueprintPartBlendSpriteRules : PartComponentRules
+-		loc.op_AdditionAssignment(in CellOffset);
++		loc += CellOffset;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Commands/BaseFollowCommand.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Commands/BaseFollowCommand.cs
+index 95fef5a..3fab3f4 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Commands/BaseFollowCommand.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Commands/BaseFollowCommand.cs
+@@ -702 +702 @@ internal abstract class BaseFollowCommand : Command, ICrewWaitableCommand
+-			extraSRV.op_AdditionAssignment(targetVel.RotateAroundOrigin(0f - (float)Ship.DetRotation) * Rules.MatchVelocityFactor);
++			extraSRV += targetVel.RotateAroundOrigin(0f - (float)Ship.DetRotation) * Rules.MatchVelocityFactor;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Commands/Command.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Commands/Command.cs
+index 38d87bb..63e5fc1 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Commands/Command.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Commands/Command.cs
+@@ -626 +626 @@ internal abstract class Command : CommandManager.ICommandMembers, IGenericSerial
+-					color2.op_MultiplicationAssignment(in Rules.WeaponOutOfCoverageColorFactor);
++					color2 *= Rules.WeaponOutOfCoverageColorFactor;
+@@ -748 +748 @@ internal abstract class Command : CommandManager.ICommandMembers, IGenericSerial
+-		curSRV.op_SubtractionAssignment(in extraSRV);
++		curSRV -= extraSRV;
+@@ -922 +922 @@ internal abstract class Command : CommandManager.ICommandMembers, IGenericSerial
+-					avoidanceLoc.op_AdditionAssignment((avoidanceLoc - ourCircle.Center).Normalize() * (avoidParams.AvoidArcNearObjRadius.GetValueOrDefault() * Rules.AvoidSlowdownAroundRadiusFactor));
++					avoidanceLoc += (avoidanceLoc - ourCircle.Center).Normalize() * (avoidParams.AvoidArcNearObjRadius.GetValueOrDefault() * Rules.AvoidSlowdownAroundRadiusFactor);
+@@ -928 +928 @@ internal abstract class Command : CommandManager.ICommandMembers, IGenericSerial
+-					avoidanceLoc.op_AdditionAssignment((avoidanceLoc - ourCircle.Center).Normalize() * (avoidParams.AvoidArcFarObjRadius.GetValueOrDefault() * Rules.AvoidSlowdownAroundRadiusFactor));
++					avoidanceLoc += (avoidanceLoc - ourCircle.Center).Normalize() * (avoidParams.AvoidArcFarObjRadius.GetValueOrDefault() * Rules.AvoidSlowdownAroundRadiusFactor);
+@@ -1015 +1015 @@ internal abstract class Command : CommandManager.ICommandMembers, IGenericSerial
+-				center.op_AdditionAssignment(avoidanceObstacle.TheirVelocity * t);
++				center += avoidanceObstacle.TheirVelocity * t;
+@@ -1090 +1090 @@ internal abstract class Command : CommandManager.ICommandMembers, IGenericSerial
+-				blendDir.op_AdditionAssignment((ourTooCloseCircle.Center - ao.TheirCircle.Center).Normalize() * t);
++				blendDir += (ourTooCloseCircle.Center - ao.TheirCircle.Center).Normalize() * t;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Commands/CommandWidget.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Commands/CommandWidget.cs
+index 21af143..0882c5c 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Commands/CommandWidget.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Commands/CommandWidget.cs
+@@ -137 +137 @@ internal abstract class CommandWidget
+-		size.op_MultiplicationAssignment(pixelToWorldScale * GuiRoot.GlobalUIScale);
++		size *= pixelToWorldScale * GuiRoot.GlobalUIScale;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Commands/DirectControlCommand.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Commands/DirectControlCommand.cs
+index 8ddb37b..a283e4b 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Commands/DirectControlCommand.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Commands/DirectControlCommand.cs
+@@ -232 +232 @@ internal class DirectControlCommand : Command, IAttackCommand
+-			straight.op_AdditionAssignment(in straightNormal);
++			straight += straightNormal;
+@@ -236 +236 @@ internal class DirectControlCommand : Command, IAttackCommand
+-			straight.op_SubtractionAssignment(in straightNormal);
++			straight -= straightNormal;
+@@ -240 +240 @@ internal class DirectControlCommand : Command, IAttackCommand
+-			straight.op_MultiplicationAssignment(Ship.Thrusters.CalculateMaximumAccelerationAndRampTimeCached(straight, interval, Rules.ThrusterSRFStrafeFactors, ThrusterManager.ActivationRangeType.Unclamped).Accel * Ship.Rules.VelocityCalculateFactor);
++			straight *= Ship.Thrusters.CalculateMaximumAccelerationAndRampTimeCached(straight, interval, Rules.ThrusterSRFStrafeFactors, ThrusterManager.ActivationRangeType.Unclamped).Accel * Ship.Rules.VelocityCalculateFactor;
+@@ -250 +250 @@ internal class DirectControlCommand : Command, IAttackCommand
+-			strafe.op_SubtractionAssignment(in strafeNormal);
++			strafe -= strafeNormal;
+@@ -254 +254 @@ internal class DirectControlCommand : Command, IAttackCommand
+-			strafe.op_AdditionAssignment(in strafeNormal);
++			strafe += strafeNormal;
+@@ -258 +258 @@ internal class DirectControlCommand : Command, IAttackCommand
+-			strafe.op_MultiplicationAssignment(Ship.Thrusters.CalculateMaximumAccelerationAndRampTimeCached(strafe, interval, Rules.ThrusterSRFStrafeFactors, ThrusterManager.ActivationRangeType.Unclamped).Accel * Ship.Rules.VelocityCalculateFactor);
++			strafe *= Ship.Thrusters.CalculateMaximumAccelerationAndRampTimeCached(strafe, interval, Rules.ThrusterSRFStrafeFactors, ThrusterManager.ActivationRangeType.Unclamped).Accel * Ship.Rules.VelocityCalculateFactor;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Crew/ShipCrew.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Crew/ShipCrew.cs
+index ee9f1d0..cb502a3 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Crew/ShipCrew.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Crew/ShipCrew.cs
+@@ -893 +893 @@ internal class ShipCrew : CrewSoul.ICrewForm, IFocusTarget, ShipCrewManager.IShi
+-			newLoc.op_AdditionAssignment(targetDelta.Normalize() * distCanMove);
++			newLoc += targetDelta.Normalize() * distCanMove;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Crew/ShipCrewManager.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Crew/ShipCrewManager.cs
+index 378140f..ecf53dc 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Crew/ShipCrewManager.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Crew/ShipCrewManager.cs
+@@ -508 +508 @@ internal class ShipCrewManager : PermanentShipComponent, ShipCrew.IShipCrewManag
+-		cell.op_AdditionAssignment(in _cellsToCrewsOffset);
++		cell += _cellsToCrewsOffset;
+@@ -945 +945 @@ internal class ShipCrewManager : PermanentShipComponent, ShipCrew.IShipCrewManag
+-		cell.op_AdditionAssignment(in _cellsToCrewsOffset);
++		cell += _cellsToCrewsOffset;
+@@ -963 +963 @@ internal class ShipCrewManager : PermanentShipComponent, ShipCrew.IShipCrewManag
+-		cell.op_AdditionAssignment(in _cellsToCrewsOffset);
++		cell += _cellsToCrewsOffset;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Doors/CommonBaseDoorsManager.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Doors/CommonBaseDoorsManager.cs
+index 344c63b..dd57f3e 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Doors/CommonBaseDoorsManager.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Doors/CommonBaseDoorsManager.cs
+@@ -385,2 +385,2 @@ internal abstract class CommonBaseDoorsManager<TDoor, TPart> : SimpleShipCompone
+-		using TempList<(DoorInfo, MirrorAxis)> toMirror = TempList<(DoorInfo, MirrorAxis)>.Alloc(mirroredDoors);
+-		foreach (var item4 in toMirror)
++		using TempList<(DoorInfo, MirrorAxis)> nwseItems = TempList<(DoorInfo, MirrorAxis)>.Alloc(mirroredDoors);
++		foreach (var item4 in nwseItems)
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Paint/Decal.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Paint/Decal.cs
+index 69b6565..57f12f1 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Paint/Decal.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Paint/Decal.cs
+@@ -120,8 +120,3 @@ internal record struct Decal
+-		Decal ret = this with
+-		{
+-			Location = 
+-			{
+-				X = shipBounds.Min + (shipBounds.Max - Location.X) - GetSize(shipRules).X
+-			},
+-			FlipX = !FlipX
+-		};
++		Decal ret = this;
++		ret.Location.X = shipBounds.Min + (shipBounds.Max - Location.X) - GetSize(shipRules).X;
++		ret.FlipX = !FlipX;
+@@ -150,8 +145,3 @@ internal record struct Decal
+-		Decal ret = this with
+-		{
+-			Location = 
+-			{
+-				Y = shipBounds.Min + (shipBounds.Max - Location.Y) - GetSize(shipRules).Y
+-			},
+-			FlipX = !FlipX
+-		};
++		Decal ret = this;
++		ret.Location.Y = shipBounds.Min + (shipBounds.Max - Location.Y) - GetSize(shipRules).Y;
++		ret.FlipX = !FlipX;
+@@ -255 +245 @@ internal record struct Decal
+-		oldDecal.Location.op_AdditionAssignment(in Location);
++		oldDecal.Location += Location;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Paint/DecalsManager.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Paint/DecalsManager.cs
+index bdaa05c..b8efab0 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Paint/DecalsManager.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Paint/DecalsManager.cs
+@@ -182 +182 @@ internal class DecalsManager : SimpleShipComponent, IEnumerable<Decal>, IEnumera
+-			decal.Location.op_AdditionAssignment(in offset);
++			decal.Location += offset;
+@@ -550,2 +550,2 @@ internal class DecalsManager : SimpleShipComponent, IEnumerable<Decal>, IEnumera
+-			using TempList<(Decal, MirrorAxis)> toMirror = TempList<(Decal, MirrorAxis)>.Alloc(mirroredDecals);
+-			foreach (var item4 in toMirror)
++			using TempList<(Decal, MirrorAxis)> nwseItems = TempList<(Decal, MirrorAxis)>.Alloc(mirroredDecals);
++			foreach (var item4 in nwseItems)
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Paint/PaintUpdateInfo.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Paint/PaintUpdateInfo.cs
+index 079116b..22188f9 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Paint/PaintUpdateInfo.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Paint/PaintUpdateInfo.cs
+@@ -515 +515 @@ internal class PaintUpdateInfo : ReferenceCounted, ICloneable<PaintUpdateInfo>,
+-			d3.Location.op_AdditionAssignment(in offset);
++			d3.Location += offset;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Colliders/PolygonCollider.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Colliders/PolygonCollider.cs
+index 1bab8e4..9171393 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Colliders/PolygonCollider.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Colliders/PolygonCollider.cs
+@@ -42 +42 @@ internal class PolygonCollider : BaseCollider
+-		point.op_MultiplicationAssignment(_shipScale);
++		point *= _shipScale;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/CommonBasePartsManager.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/CommonBasePartsManager.cs
+index b0a9e0a..638b90f 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/CommonBasePartsManager.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/CommonBasePartsManager.cs
+@@ -1220,2 +1220,2 @@ internal abstract class CommonBasePartsManager<TPart> : SimpleShipComponent, IEn
+-		using TempList<(PartInfo, MirrorAxis)> toMirror = TempList<(PartInfo, MirrorAxis)>.Alloc(mirroredParts);
+-		foreach (var item4 in toMirror)
++		using TempList<(PartInfo, MirrorAxis)> nwseItems = TempList<(PartInfo, MirrorAxis)>.Alloc(mirroredParts);
++		foreach (var item4 in nwseItems)
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Crew/Airlock.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Crew/Airlock.cs
+index a7285c6..87914ca 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Crew/Airlock.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Crew/Airlock.cs
+@@ -121 +121 @@ internal class Airlock : OperationalPartComponent, IResourceSink
+-			linearVelocity.op_AdditionAssignment((Vector2)Ship.Physics.Body.GetLinearVelocityFromWorldPoint(v));
++			linearVelocity += (Vector2)Ship.Physics.Body.GetLinearVelocityFromWorldPoint(v);
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Graphics/CustomShipIcon.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Graphics/CustomShipIcon.cs
+index e297dc9..b41c731 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Graphics/CustomShipIcon.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Graphics/CustomShipIcon.cs
+@@ -143 +143 @@ internal class CustomShipIcon : OperationalPartComponent
+-			colorScale.op_MultiplicationAssignment(Color.Lerp(in Color.White, in _icon.PulseColor, Mathx.Wave(App.Clock.Time, _icon.PulseInterval)));
++			colorScale *= Color.Lerp(in Color.White, in _icon.PulseColor, Mathx.Wave(App.Clock.Time, _icon.PulseInterval));
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Graphics/PartBlendSpriteGridRules.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Graphics/PartBlendSpriteGridRules.cs
+index b357dce..b727836 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Graphics/PartBlendSpriteGridRules.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Graphics/PartBlendSpriteGridRules.cs
+@@ -39 +39 @@ internal class PartBlendSpriteGridRules : PartBlendSpriteRules
+-		CellOffset.op_AdditionAssignment(rect.Location);
++		CellOffset += rect.Location;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Part.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Part.cs
+index 97d2231..55194e0 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Part.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Part.cs
+@@ -744,0 +745 @@ internal class Part : CommonBasePart, PathContiguityManager.IPartMembers, ShipCr
++		: base(rules, subtractSaveLocOffset ? loc - rules.GetSaveLocationOffset(rot, flipX) : loc, rot, flipX)
+@@ -750 +750,0 @@ internal class Part : CommonBasePart, PathContiguityManager.IPartMembers, ShipCr
+-		base._002Ector(rules2, subtractSaveLocOffset ? (loc - rules2.GetSaveLocationOffset(rot2, flipX2)) : loc, rot2, flipX2);
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/PartComponentRules.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/PartComponentRules.cs
+index 19a8386..8b89edd 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/PartComponentRules.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/PartComponentRules.cs
+@@ -30,0 +31,2 @@ internal abstract class PartComponentRules
++	private delegate void DrawBlueprintDelegate(in DrawBlueprintData data);
++
+@@ -114 +116 @@ internal abstract class PartComponentRules
+-	public virtual bool IsBlueprintDrawable => new _003C_003EA_007B00000003_007D<DrawBlueprintData>(DrawBlueprint).Method.DeclaringType != typeof(PartComponentRules);
++	public virtual bool IsBlueprintDrawable => new DrawBlueprintDelegate(DrawBlueprint).Method.DeclaringType != typeof(PartComponentRules);
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/PartRules.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/PartRules.cs
+index a2eb120..1c26e5a 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/PartRules.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/PartRules.cs
+@@ -1327 +1327 @@ internal class PartRules : IRefundable
+-		shipRelativeCell.op_SubtractionAssignment(in partLoc);
++		shipRelativeCell -= partLoc;
+@@ -1356 +1356 @@ internal class PartRules : IRefundable
+-		shipPoint.op_SubtractionAssignment((Vector2)partLoc);
++		shipPoint -= (Vector2)partLoc;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Thrusters/ThrusterManager.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Thrusters/ThrusterManager.cs
+index 3a98f0b..32c8704 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Thrusters/ThrusterManager.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Thrusters/ThrusterManager.cs
+@@ -253 +253 @@ internal class ThrusterManager : PermanentShipComponent, IEnumerable<Thruster>,
+-				Vector3 fsrf = (zeroTorque ? _RotateAndFactorSRF(thrusterSRFs[k], zeroTorque: true) : thrusterFSRFs[k]);
++				Vector3 fsrf = zeroTorque ? _RotateAndFactorSRF(thrusterSRFs[k], true) : thrusterFSRFs[k];
+@@ -276,2 +276,2 @@ internal class ThrusterManager : PermanentShipComponent, IEnumerable<Thruster>,
+-				desiredSRF.op_SubtractionAssignment(activationDiff * st.SRF);
+-				desiredFSRF.op_SubtractionAssignment(activationDiff * st.FSRF);
++				desiredSRF -= activationDiff * st.SRF;
++				desiredFSRF -= activationDiff * st.FSRF;
+@@ -721 +721 @@ internal class ThrusterManager : PermanentShipComponent, IEnumerable<Thruster>,
+-			totalWrf.op_AdditionAssignment(new Vector3(wrfAtThruster.X, wrfAtThruster.Y, wrfAtThruster.Y * (thrusterLoc.X - worldCenter.X) - wrfAtThruster.X * (thrusterLoc.Y - worldCenter.Y)));
++			totalWrf += new Vector3(wrfAtThruster.X, wrfAtThruster.Y, wrfAtThruster.Y * (thrusterLoc.X - worldCenter.X) - wrfAtThruster.X * (thrusterLoc.Y - worldCenter.Y));
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/BeamEmitter.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/BeamEmitter.cs
+index def1896..d84bc47 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/BeamEmitter.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/BeamEmitter.cs
+@@ -1562 +1562 @@ internal class BeamEmitter : Emitter, IBeamEmitter, IEmitter, IPartComponentTrig
+-			offsetWorldPoint.op_AdditionAssignment(hitRules.Offset.RotateAroundOrigin(worldRot));
++			offsetWorldPoint += hitRules.Offset.RotateAroundOrigin(worldRot);
+@@ -1633 +1633 @@ internal class BeamEmitter : Emitter, IBeamEmitter, IEmitter, IPartComponentTrig
+-				loc.op_AdditionAssignment(hitRules.Offset.RotateAroundOrigin(worldRot));
++				loc += hitRules.Offset.RotateAroundOrigin(worldRot);
+@@ -1686 +1686 @@ internal class BeamEmitter : Emitter, IBeamEmitter, IEmitter, IPartComponentTrig
+-			loc.op_AdditionAssignment(hitRules.Offset.RotateAroundOrigin(worldRot));
++			loc += hitRules.Offset.RotateAroundOrigin(worldRot);
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/FixedWeapon.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/FixedWeapon.cs
+index 1967c45..4a5a10b 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/FixedWeapon.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/FixedWeapon.cs
+@@ -485,2 +485,2 @@ internal class FixedWeapon : Weapon
+-			worldFireSegment.Point1.op_AdditionAssignment(in offset);
+-			worldFireSegment.Point2.op_AdditionAssignment(in offset);
++			worldFireSegment.Point1 += offset;
++			worldFireSegment.Point2 += offset;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/TurretWeapon.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/TurretWeapon.cs
+index 37e7cee..4811f94 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/TurretWeapon.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Parts/Weapons/TurretWeapon.cs
+@@ -662,0 +663 @@ internal class TurretWeapon : Weapon, IPartComponentDistance
++						ITarget newTarget;
+@@ -665 +666 @@ internal class TurretWeapon : Weapon, IPartComponentDistance
+-							WeaponTargetType.ShipParts => TryAcquireShipTarget(rand, worldSector, explicitShipTarget, skipNonExplicitShipTargets, skipStructureTargets, out ITarget newTarget, targetShipCenter: false), 
++							WeaponTargetType.ShipParts => TryAcquireShipTarget(rand, worldSector, explicitShipTarget, skipNonExplicitShipTargets, skipStructureTargets, out newTarget, targetShipCenter: false),
+@@ -1062 +1063 @@ internal class TurretWeapon : Weapon, IPartComponentDistance
+-				localAimLoc.op_AdditionAssignment(ShipLocation - emitter.GetLocalSpawnLoc());
++				localAimLoc += ShipLocation - emitter.GetLocalSpawnLoc();
+@@ -1390 +1391 @@ internal class TurretWeapon : Weapon, IPartComponentDistance
+-				localAimLoc.op_AdditionAssignment(ShipLocation - emitter.GetLocalSpawnLoc());
++				localAimLoc += ShipLocation - emitter.GetLocalSpawnLoc();
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Rendering/AtlasQuad.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Rendering/AtlasQuad.cs
+index d401bc7..bb56b5b 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Rendering/AtlasQuad.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Rendering/AtlasQuad.cs
+@@ -159,4 +159,4 @@ internal struct AtlasQuad
+-		V1.Color.op_MultiplicationAssignment(in c);
+-		V2.Color.op_MultiplicationAssignment(in c);
+-		V3.Color.op_MultiplicationAssignment(in c);
+-		V4.Color.op_MultiplicationAssignment(in c);
++		V1.Color *= c;
++		V2.Color *= c;
++		V3.Color *= c;
++		V4.Color *= c;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Ship.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Ship.cs
+index e9072d3..f2b2b29 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Ship.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Ship.cs
+@@ -1748 +1748 @@ internal class Ship : SimObject, IGenericSerializable, ITarget, IFocusTarget, IF
+-			bmpSize.op_MultiplicationAssignment(2);
++			bmpSize *= 2;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/ShipIndicatorSource.cs b/baseline/Cosmoteer/Cosmoteer/Ships/ShipIndicatorSource.cs
+index 234e418..f79d5e6 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/ShipIndicatorSource.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/ShipIndicatorSource.cs
+@@ -414 +414 @@ internal class ShipIndicatorSource : ObjectIndicatorSource
+-				ghostColor.op_MultiplicationAssignment(in Game.Gui.Rules.ObjectIndicators.ShipGhostNormalColorFactor);
++				ghostColor *= Game.Gui.Rules.ObjectIndicators.ShipGhostNormalColorFactor;
+@@ -417 +417 @@ internal class ShipIndicatorSource : ObjectIndicatorSource
+-				ghostColor.op_MultiplicationAssignment(in Game.Gui.Rules.ObjectIndicators.ShipGhostHighlightedColorFactor);
++				ghostColor *= Game.Gui.Rules.ObjectIndicators.ShipGhostHighlightedColorFactor;
+@@ -421 +421 @@ internal class ShipIndicatorSource : ObjectIndicatorSource
+-				ghostColor.op_MultiplicationAssignment(in Game.Gui.Rules.ObjectIndicators.ShipGhostPressedColorFactor);
++				ghostColor *= Game.Gui.Rules.ObjectIndicators.ShipGhostPressedColorFactor;
+@@ -443 +443 @@ internal class ShipIndicatorSource : ObjectIndicatorSource
+-				selectionColor.op_MultiplicationAssignment(in colorScale);
++				selectionColor *= colorScale;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/ShipUpdateInfo.cs b/baseline/Cosmoteer/Cosmoteer/Ships/ShipUpdateInfo.cs
+index f59ba92..302d168 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/ShipUpdateInfo.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/ShipUpdateInfo.cs
+@@ -2710 +2710 @@ internal class ShipUpdateInfo : ReferenceCounted, ICloneable<ShipUpdateInfo>, IC
+-			pi.Location.op_AdditionAssignment(in offset);
++			pi.Location += offset;
+@@ -2718 +2718 @@ internal class ShipUpdateInfo : ReferenceCounted, ICloneable<ShipUpdateInfo>, IC
+-			di.Location.Cell.op_AdditionAssignment(in offset);
++			di.Location.Cell += offset;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Special/StasisLandmark.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Special/StasisLandmark.cs
+index dd2fdac..6e53e63 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Special/StasisLandmark.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Special/StasisLandmark.cs
+@@ -309 +309 @@ internal class StasisLandmark : ObjectIndicatorSource, IFocusTarget
+-		color.op_MultiplicationAssignment(in Sim.Rules.SimGui.ShipTextColorFactor);
++		color *= Sim.Rules.SimGui.ShipTextColorFactor;
+diff --git a/raw/Cosmoteer/Cosmoteer/Ships/Statuses/Subhandlers/StatusEffectApplicator.cs b/baseline/Cosmoteer/Cosmoteer/Ships/Statuses/Subhandlers/StatusEffectApplicator.cs
+index 38d3b03..2dbb3f2 100644
+--- a/raw/Cosmoteer/Cosmoteer/Ships/Statuses/Subhandlers/StatusEffectApplicator.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Ships/Statuses/Subhandlers/StatusEffectApplicator.cs
+@@ -228 +228,5 @@ internal class StatusEffectApplicator<TLocation> where TLocation : notnull
+-			HitPart = EffectDataProvider.GetHitPart(status, Ship)
++			HitPart = EffectDataProvider.GetHitPart(status, Ship),
++			SourceShip = status.SourceShipID is ObjectID sourceShipID ? Ship.Sim?.Ships[sourceShipID] : null,
++			Buffs = EffectDataProvider.GetBuffs(status, Ship),
++			PopulateStatuses = EffectDataProvider.PopulateStatuses,
++			FrameOfReference = Ship.Physics.Body.GetLinearVelocityFromWorldPoint(deterministicWorldLocation)
+@@ -230,15 +233,0 @@ internal class StatusEffectApplicator<TLocation> where TLocation : notnull
+-		ObjectID? sourceShipID = status.SourceShipID;
+-		object sourceShip;
+-		if (sourceShipID.HasValue)
+-		{
+-			ObjectID sourceShipID2 = sourceShipID.GetValueOrDefault();
+-			sourceShip = Ship.Sim?.Ships[sourceShipID2];
+-		}
+-		else
+-		{
+-			sourceShip = null;
+-		}
+-		result.SourceShip = (Ship?)sourceShip;
+-		result.Buffs = EffectDataProvider.GetBuffs(status, Ship);
+-		result.PopulateStatuses = EffectDataProvider.PopulateStatuses;
+-		result.FrameOfReference = Ship.Physics.Body.GetLinearVelocityFromWorldPoint(deterministicWorldLocation);
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/Cameras/AutoTrackingFrameOfReference.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/Cameras/AutoTrackingFrameOfReference.cs
+index e4058bf..de07981 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/Cameras/AutoTrackingFrameOfReference.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/Cameras/AutoTrackingFrameOfReference.cs
+@@ -274 +274 @@ internal class AutoTrackingFrameOfReference : SceneNode, IFrameOfReference
+-					state.LastWorldCenter.op_AdditionAssignment(ship.TransformOffsetToWorld(ship.LocalCenter - state.LastLocalCenter));
++					state.LastWorldCenter += ship.TransformOffsetToWorld(ship.LocalCenter - state.LastLocalCenter);
+@@ -277,2 +277,2 @@ internal class AutoTrackingFrameOfReference : SceneNode, IFrameOfReference
+-				_velocity.op_AdditionAssignment(target.WorldVelocity * t);
+-				totalMovement.op_AdditionAssignment((target.WorldCenter - state.LastWorldCenter) * t);
++				_velocity += target.WorldVelocity * t;
++				totalMovement += (target.WorldCenter - state.LastWorldCenter) * t;
+@@ -285 +285 @@ internal class AutoTrackingFrameOfReference : SceneNode, IFrameOfReference
+-			_velocity.op_DivisionAssignment(totalRamp);
++			_velocity /= totalRamp;
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/Cameras/BaseViewController.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/Cameras/BaseViewController.cs
+index 21ba12f..9bf1953 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/Cameras/BaseViewController.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/Cameras/BaseViewController.cs
+@@ -929,2 +929,2 @@ internal class BaseViewController : SceneComponent, IDisposable
+-			targetWorldPos.op_AdditionAssignment(target3.WorldCenter);
+-			targetWorldVel.op_AdditionAssignment(target3.WorldVelocity);
++			targetWorldPos += target3.WorldCenter;
++			targetWorldVel += target3.WorldVelocity;
+@@ -932,3 +932,3 @@ internal class BaseViewController : SceneComponent, IDisposable
+-		targetWorldPos.op_DivisionAssignment(_focusTargets.Count);
+-		targetWorldVel.op_DivisionAssignment(_focusTargets.Count);
+-		targetWorldPos.op_AdditionAssignment(in focusTargetWorldOffset);
++		targetWorldPos /= _focusTargets.Count;
++		targetWorldVel /= _focusTargets.Count;
++		targetWorldPos += focusTargetWorldOffset;
+@@ -937 +937 @@ internal class BaseViewController : SceneComponent, IDisposable
+-			targetWorldVel.op_SubtractionAssignment(FrameOfReference.GetVelocityAtWorldPoint(Node.WorldLocation));
++			targetWorldVel -= FrameOfReference.GetVelocityAtWorldPoint(Node.WorldLocation);
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/Cameras/ViewController.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/Cameras/ViewController.cs
+index 22aacce..fc5e844 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/Cameras/ViewController.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/Cameras/ViewController.cs
+@@ -152 +152 @@ internal class ViewController : BaseViewController
+-					totalPan.op_AdditionAssignment(Vector2.FromAngle(dir) * Settings.EdgePanSpeed * App.Clock.DeltaTime);
++					totalPan += Vector2.FromAngle(dir) * Settings.EdgePanSpeed * App.Clock.DeltaTime;
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/Doodads/PlanetDoodad.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/Doodads/PlanetDoodad.cs
+index 3e96f12..9698893 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/Doodads/PlanetDoodad.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/Doodads/PlanetDoodad.cs
+@@ -695 +695 @@ internal class PlanetDoodad : Doodad, ITransformableSimObject, ISelectableSimObj
+-										using (HitEffectParams ep = _AllocHitEffectParams())
++										using (HitEffectParams ep = _AllocHitEffectParams(worldHitPoint, effectScale, hitCollider))
+@@ -705 +705 @@ internal class PlanetDoodad : Doodad, ITransformableSimObject, ISelectableSimObj
+-										using (HitEffectParams ep2 = _AllocHitEffectParams())
++										using (HitEffectParams ep2 = _AllocHitEffectParams(worldHitPoint, effectScale, hitCollider))
+@@ -718 +718 @@ internal class PlanetDoodad : Doodad, ITransformableSimObject, ISelectableSimObj
+-								using HitEffectParams ep3 = _AllocHitEffectParams();
++								using HitEffectParams ep3 = _AllocHitEffectParams(worldHitPoint, effectScale, hitCollider);
+@@ -738 +738 @@ internal class PlanetDoodad : Doodad, ITransformableSimObject, ISelectableSimObj
+-				HitEffectParams _AllocHitEffectParams()
++				HitEffectParams _AllocHitEffectParams(Vector2 worldHitPoint, float effectScale, BaseCollider? hitCollider)
+@@ -740,3 +740,3 @@ internal class PlanetDoodad : Doodad, ITransformableSimObject, ISelectableSimObj
+-					HitEffectParams ep = HitEffectParams.Alloc(_doodad.Sim, P_1.worldHitPoint);
+-					ep.EffectScale = P_1.effectScale;
+-					ep.WorldDirection = _doodad._originLoc.DirectionTo(in P_1.worldHitPoint);
++					HitEffectParams ep = HitEffectParams.Alloc(_doodad.Sim, worldHitPoint);
++					ep.EffectScale = effectScale;
++					ep.WorldDirection = _doodad._originLoc.DirectionTo(in worldHitPoint);
+@@ -744 +744 @@ internal class PlanetDoodad : Doodad, ITransformableSimObject, ISelectableSimObj
+-					ep.HitCollider = P_1.hitCollider;
++					ep.HitCollider = hitCollider;
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/Doodads/RingedPOIDoodad.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/Doodads/RingedPOIDoodad.cs
+index 937d530..d94db85 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/Doodads/RingedPOIDoodad.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/Doodads/RingedPOIDoodad.cs
+@@ -122 +122 @@ internal class RingedPOIDoodad : POIDoodad, ITransformableSimObject, ISelectable
+-			colorScale.op_MultiplicationAssignment(Color.Lerp(in Color.White, in _rules.MouseHoverColorFactor, _mouseHoverT));
++			colorScale *= Color.Lerp(in Color.White, in _rules.MouseHoverColorFactor, _mouseHoverT);
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ArcShieldEffect.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ArcShieldEffect.cs
+index f35a643..37d20e8 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ArcShieldEffect.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ArcShieldEffect.cs
+@@ -306 +306 @@ internal class ArcShieldEffect : MediaEffect
+-			loc.op_SubtractionAssignment(Vector2.FromAngle(rot) * arcRadius);
++			loc -= Vector2.FromAngle(rot) * arcRadius;
+@@ -366 +366 @@ internal class ArcShieldEffect : MediaEffect
+-				color.op_MultiplicationAssignment(Color.Lerp(in _rules.FadeFromColor, in Color.White, fadeInT));
++				color *= Color.Lerp(in _rules.FadeFromColor, in Color.White, fadeInT);
+@@ -370 +370 @@ internal class ArcShieldEffect : MediaEffect
+-				color.op_MultiplicationAssignment(Color.Lerp(in _rules.FadeToColor, in Color.White, fadeOutT));
++				color *= Color.Lerp(in _rules.FadeToColor, in Color.White, fadeOutT);
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/PartQuadEffect.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/PartQuadEffect.cs
+index 5dca651..55889bc 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/PartQuadEffect.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/PartQuadEffect.cs
+@@ -128 +128 @@ internal class PartQuadEffect : BaseShipQuadEffect<ShipQuadPointStatic, ShipQuad
+-		color.op_MultiplicationAssignment(Color.Lerp(in Rules.ColorOverIntensity.Min, in Rules.ColorOverIntensity.Max, _smoothedIntensity));
++		color *= Color.Lerp(in Rules.ColorOverIntensity.Min, in Rules.ColorOverIntensity.Max, _smoothedIntensity);
+@@ -131 +131 @@ internal class PartQuadEffect : BaseShipQuadEffect<ShipQuadPointStatic, ShipQuad
+-		color.op_MultiplicationAssignment(Color.Lerp(in Rules.ColorOverFade.Min, in Rules.ColorOverFade.Max, fadeT));
++		color *= Color.Lerp(in Rules.ColorOverFade.Min, in Rules.ColorOverFade.Max, fadeT);
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleRenderers/ParticleLightningRenderer.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleRenderers/ParticleLightningRenderer.cs
+index 54709df..4a37bb2 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleRenderers/ParticleLightningRenderer.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleRenderers/ParticleLightningRenderer.cs
+@@ -247,2 +247,2 @@ internal class ParticleLightningRenderer : BaseParticleRenderer<object>
+-					endPoint.op_AdditionAssignment(perpNormal * XOffsetPerlin.GetValue(time + (float)i * TimeShiftPerSegment, seed) * bulge);
+-					endPoint.op_AdditionAssignment(normal * YOffsetPerlin.GetValue(time + (float)i * TimeShiftPerSegment, seed + 1));
++					endPoint += perpNormal * XOffsetPerlin.GetValue(time + (float)i * TimeShiftPerSegment, seed) * bulge;
++					endPoint += normal * YOffsetPerlin.GetValue(time + (float)i * TimeShiftPerSegment, seed + 1);
+@@ -252,2 +252,2 @@ internal class ParticleLightningRenderer : BaseParticleRenderer<object>
+-					endPoint.op_AdditionAssignment(perpNormal * XOffsetPerlin.GetValue(time, seed ^ (uint)(i * 2)) * bulge);
+-					endPoint.op_AdditionAssignment(normal * YOffsetPerlin.GetValue(time, seed ^ (uint)(i * 2 + 1)));
++					endPoint += perpNormal * XOffsetPerlin.GetValue(time, seed ^ (uint)(i * 2)) * bulge;
++					endPoint += normal * YOffsetPerlin.GetValue(time, seed ^ (uint)(i * 2 + 1));
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleAddFrameOfReference.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleAddFrameOfReference.cs
+index c570e2a..f97995c 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleAddFrameOfReference.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleAddFrameOfReference.cs
+@@ -43 +43 @@ internal class ParticleAddFrameOfReference : BaseParticleDataUpdater
+-			velData[i].op_AdditionAssignment(in vel);
++			velData[i] += vel;
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleInheritVelocity.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleInheritVelocity.cs
+index b1304db..a0b61a6 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleInheritVelocity.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleInheritVelocity.cs
+@@ -43 +43 @@ internal class ParticleInheritVelocity : BaseParticleDataUpdater
+-			velData[i].op_AdditionAssignment(in vel);
++			velData[i] += vel;
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleLocationFromPartRect.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleLocationFromPartRect.cs
+index fea457b..9ff266f 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleLocationFromPartRect.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/ParticleUpdaters/ParticleLocationFromPartRect.cs
+@@ -105 +105 @@ internal class ParticleLocationFromPartRect : BaseParticleDataUpdater
+-							loc.op_SubtractionAssignment(part.LocalCenter);
++							loc -= part.LocalCenter;
+@@ -129 +129 @@ internal class ParticleLocationFromPartRect : BaseParticleDataUpdater
+-					loc2.op_SubtractionAssignment(part.LocalCenter);
++					loc2 -= part.LocalCenter;
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/TileQuadEffect.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/TileQuadEffect.cs
+index 604b3cc..656e365 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/MediaEffects/TileQuadEffect.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/MediaEffects/TileQuadEffect.cs
+@@ -79 +79 @@ internal class TileQuadEffect : BaseShipQuadEffect<ShipQuadPointStatic, ShipQuad
+-		color.op_MultiplicationAssignment(Color.Lerp(in Rules.ColorOverIntensity.Min, in Rules.ColorOverIntensity.Max, _smoothedIntensity));
++		color *= Color.Lerp(in Rules.ColorOverIntensity.Min, in Rules.ColorOverIntensity.Max, _smoothedIntensity);
+@@ -82 +82 @@ internal class TileQuadEffect : BaseShipQuadEffect<ShipQuadPointStatic, ShipQuad
+-		color.op_MultiplicationAssignment(Color.Lerp(in Rules.ColorOverFade.Min, in Rules.ColorOverFade.Max, fadeT));
++		color *= Color.Lerp(in Rules.ColorOverFade.Min, in Rules.ColorOverFade.Max, fadeT);
+diff --git a/raw/Cosmoteer/Cosmoteer/Simulation/SimOverlayRenderer.cs b/baseline/Cosmoteer/Cosmoteer/Simulation/SimOverlayRenderer.cs
+index b5445df..bce2698 100644
+--- a/raw/Cosmoteer/Cosmoteer/Simulation/SimOverlayRenderer.cs
++++ b/baseline/Cosmoteer/Cosmoteer/Simulation/SimOverlayRenderer.cs
+@@ -429 +429 @@ internal class SimOverlayRenderer : SimComponent, IDisposable
+-			color3.op_MultiplicationAssignment(info2.ReticleSprite.VertexColor);
++			color3 *= info2.ReticleSprite.VertexColor;
+@@ -1181 +1181 @@ internal class SimOverlayRenderer : SimComponent, IDisposable
+-			color.op_MultiplicationAssignment(Settings.GetCurrentPlayerColor());
++			color *= Settings.GetCurrentPlayerColor();
+@@ -1185 +1185 @@ internal class SimOverlayRenderer : SimComponent, IDisposable
+-			color.op_MultiplicationAssignment(Settings.GetCurrentNeutralColor());
++			color *= Settings.GetCurrentNeutralColor();
+diff --git a/raw/HalflingCore/Halfling/Application/Director.cs b/baseline/HalflingCore/Halfling/Application/Director.cs
+index cda2da3..7f14e59 100644
+--- a/raw/HalflingCore/Halfling/Application/Director.cs
++++ b/baseline/HalflingCore/Halfling/Application/Director.cs
+@@ -1179 +1179 @@ public class Director
+-				pos.op_AdditionAssignment((IntVector2)ILSpyHelper_AsRefReadOnly((Vector2)cursor.Size * cursor.CreateParams.Scale * GuiRoot.GlobalUIScale));
++				pos += (IntVector2)ILSpyHelper_AsRefReadOnly((Vector2)cursor.Size * cursor.CreateParams.Scale * GuiRoot.GlobalUIScale);
+diff --git a/raw/HalflingCore/Halfling/Geometry/IntVector2.cs b/baseline/HalflingCore/Halfling/Geometry/IntVector2.cs
+index f28735e..cfbb0ec 100644
+--- a/raw/HalflingCore/Halfling/Geometry/IntVector2.cs
++++ b/baseline/HalflingCore/Halfling/Geometry/IntVector2.cs
+@@ -813,3 +813 @@ public struct IntVector2 : IEquatable<IntVector2>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_AdditionAssignment(in IntVector2 v)
++	public void operator +=(in IntVector2 v)
+@@ -839,3 +837 @@ public struct IntVector2 : IEquatable<IntVector2>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_SubtractionAssignment(in IntVector2 v)
++	public void operator -=(in IntVector2 v)
+@@ -879,3 +875 @@ public struct IntVector2 : IEquatable<IntVector2>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(in IntVector2 v)
++	public void operator *=(in IntVector2 v)
+@@ -905,3 +899 @@ public struct IntVector2 : IEquatable<IntVector2>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(in IntVector2 v)
++	public void operator /=(in IntVector2 v)
+@@ -931,3 +923 @@ public struct IntVector2 : IEquatable<IntVector2>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(in IntVector2 v)
++	public void operator %=(in IntVector2 v)
+@@ -957,3 +947 @@ public struct IntVector2 : IEquatable<IntVector2>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(int f)
++	public void operator *=(int f)
+@@ -992,3 +980 @@ public struct IntVector2 : IEquatable<IntVector2>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(int f)
++	public void operator /=(int f)
+@@ -1027,3 +1013 @@ public struct IntVector2 : IEquatable<IntVector2>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(int f)
++	public void operator %=(int f)
+diff --git a/raw/HalflingCore/Halfling/Geometry/IntVector3.cs b/baseline/HalflingCore/Halfling/Geometry/IntVector3.cs
+index 06203f4..47f4270 100644
+--- a/raw/HalflingCore/Halfling/Geometry/IntVector3.cs
++++ b/baseline/HalflingCore/Halfling/Geometry/IntVector3.cs
+@@ -1919,3 +1919 @@ public struct IntVector3 : IEquatable<IntVector3>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_AdditionAssignment(in IntVector3 v)
++	public void operator +=(in IntVector3 v)
+@@ -1946,3 +1944 @@ public struct IntVector3 : IEquatable<IntVector3>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_SubtractionAssignment(in IntVector3 v)
++	public void operator -=(in IntVector3 v)
+@@ -1987,3 +1983 @@ public struct IntVector3 : IEquatable<IntVector3>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(in IntVector3 v)
++	public void operator *=(in IntVector3 v)
+@@ -2014,3 +2008 @@ public struct IntVector3 : IEquatable<IntVector3>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(in IntVector3 v)
++	public void operator /=(in IntVector3 v)
+@@ -2041,3 +2033 @@ public struct IntVector3 : IEquatable<IntVector3>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(in IntVector3 v)
++	public void operator %=(in IntVector3 v)
+@@ -2068,3 +2058 @@ public struct IntVector3 : IEquatable<IntVector3>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(int f)
++	public void operator *=(int f)
+@@ -2104,3 +2092 @@ public struct IntVector3 : IEquatable<IntVector3>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(int f)
++	public void operator /=(int f)
+@@ -2140,3 +2126 @@ public struct IntVector3 : IEquatable<IntVector3>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(int f)
++	public void operator %=(int f)
+diff --git a/raw/HalflingCore/Halfling/Geometry/IntVector4.cs b/baseline/HalflingCore/Halfling/Geometry/IntVector4.cs
+index 5fe6caa..aea24a6 100644
+--- a/raw/HalflingCore/Halfling/Geometry/IntVector4.cs
++++ b/baseline/HalflingCore/Halfling/Geometry/IntVector4.cs
+@@ -4962,3 +4962 @@ public struct IntVector4 : IEquatable<IntVector4>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_AdditionAssignment(in IntVector4 v)
++	public void operator +=(in IntVector4 v)
+@@ -4990,3 +4988 @@ public struct IntVector4 : IEquatable<IntVector4>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_SubtractionAssignment(in IntVector4 v)
++	public void operator -=(in IntVector4 v)
+@@ -5032,3 +5028 @@ public struct IntVector4 : IEquatable<IntVector4>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(in IntVector4 v)
++	public void operator *=(in IntVector4 v)
+@@ -5060,3 +5054 @@ public struct IntVector4 : IEquatable<IntVector4>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(in IntVector4 v)
++	public void operator /=(in IntVector4 v)
+@@ -5088,3 +5080 @@ public struct IntVector4 : IEquatable<IntVector4>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(in IntVector4 v)
++	public void operator %=(in IntVector4 v)
+@@ -5116,3 +5106 @@ public struct IntVector4 : IEquatable<IntVector4>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(int f)
++	public void operator *=(int f)
+@@ -5153,3 +5141 @@ public struct IntVector4 : IEquatable<IntVector4>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(int f)
++	public void operator /=(int f)
+@@ -5190,3 +5176 @@ public struct IntVector4 : IEquatable<IntVector4>, IComparable, IComparable<IntV
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(int f)
++	public void operator %=(int f)
+diff --git a/raw/HalflingCore/Halfling/Geometry/Matrix.cs b/baseline/HalflingCore/Halfling/Geometry/Matrix.cs
+index 4e8eb04..dd11a62 100644
+--- a/raw/HalflingCore/Halfling/Geometry/Matrix.cs
++++ b/baseline/HalflingCore/Halfling/Geometry/Matrix.cs
+@@ -558 +558 @@ public struct Matrix : IEquatable<Matrix>, IFormattable, IObjectTextSerializable
+-		ret.op_DivisionAssignment(ret.W);
++		ret /= ret.W;
+@@ -579 +579 @@ public struct Matrix : IEquatable<Matrix>, IFormattable, IObjectTextSerializable
+-		ret.op_DivisionAssignment(w);
++		ret /= w;
+@@ -609 +609 @@ public struct Matrix : IEquatable<Matrix>, IFormattable, IObjectTextSerializable
+-		ret.op_DivisionAssignment(w);
++		ret /= w;
+diff --git a/raw/HalflingCore/Halfling/Geometry/Vector2.cs b/baseline/HalflingCore/Halfling/Geometry/Vector2.cs
+index 3ee4772..c8505a0 100644
+--- a/raw/HalflingCore/Halfling/Geometry/Vector2.cs
++++ b/baseline/HalflingCore/Halfling/Geometry/Vector2.cs
+@@ -1707 +1707 @@ public struct Vector2 : IBounded2DShape, I2DShape, IShape, IShapeMethods<IShape>
+-			total.op_AdditionAssignment(point);
++			total += point;
+@@ -1843,3 +1843 @@ public struct Vector2 : IBounded2DShape, I2DShape, IShape, IShapeMethods<IShape>
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_AdditionAssignment(in Vector2 v)
++	public void operator +=(in Vector2 v)
+@@ -1868,3 +1866 @@ public struct Vector2 : IBounded2DShape, I2DShape, IShape, IShapeMethods<IShape>
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_SubtractionAssignment(in Vector2 v)
++	public void operator -=(in Vector2 v)
+@@ -1907,3 +1903 @@ public struct Vector2 : IBounded2DShape, I2DShape, IShape, IShapeMethods<IShape>
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(in Vector2 v)
++	public void operator *=(in Vector2 v)
+@@ -1932,3 +1926 @@ public struct Vector2 : IBounded2DShape, I2DShape, IShape, IShapeMethods<IShape>
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(in Vector2 v)
++	public void operator /=(in Vector2 v)
+@@ -1957,3 +1949 @@ public struct Vector2 : IBounded2DShape, I2DShape, IShape, IShapeMethods<IShape>
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(in Vector2 v)
++	public void operator %=(in Vector2 v)
+@@ -1983,3 +1973 @@ public struct Vector2 : IBounded2DShape, I2DShape, IShape, IShapeMethods<IShape>
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(float f)
++	public void operator *=(float f)
+@@ -2017,3 +2005 @@ public struct Vector2 : IBounded2DShape, I2DShape, IShape, IShapeMethods<IShape>
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(float f)
++	public void operator /=(float f)
+@@ -2051,3 +2037 @@ public struct Vector2 : IBounded2DShape, I2DShape, IShape, IShapeMethods<IShape>
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(float f)
++	public void operator %=(float f)
+diff --git a/raw/HalflingCore/Halfling/Geometry/Vector3.cs b/baseline/HalflingCore/Halfling/Geometry/Vector3.cs
+index c736016..8685528 100644
+--- a/raw/HalflingCore/Halfling/Geometry/Vector3.cs
++++ b/baseline/HalflingCore/Halfling/Geometry/Vector3.cs
+@@ -2182 +2182 @@ public struct Vector3 : IShape, IShapeMethods<IShape>, IEquatable<Vector3>, ICom
+-			total.op_AdditionAssignment(point);
++			total += point;
+@@ -2291,3 +2291 @@ public struct Vector3 : IShape, IShapeMethods<IShape>, IEquatable<Vector3>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_AdditionAssignment(in Vector3 v)
++	public void operator +=(in Vector3 v)
+@@ -2316,3 +2314 @@ public struct Vector3 : IShape, IShapeMethods<IShape>, IEquatable<Vector3>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_SubtractionAssignment(in Vector3 v)
++	public void operator -=(in Vector3 v)
+@@ -2355,3 +2351 @@ public struct Vector3 : IShape, IShapeMethods<IShape>, IEquatable<Vector3>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(in Vector3 v)
++	public void operator *=(in Vector3 v)
+@@ -2380,3 +2374 @@ public struct Vector3 : IShape, IShapeMethods<IShape>, IEquatable<Vector3>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(in Vector3 v)
++	public void operator /=(in Vector3 v)
+@@ -2405,3 +2397 @@ public struct Vector3 : IShape, IShapeMethods<IShape>, IEquatable<Vector3>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(in Vector3 v)
++	public void operator %=(in Vector3 v)
+@@ -2432,3 +2422 @@ public struct Vector3 : IShape, IShapeMethods<IShape>, IEquatable<Vector3>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(float f)
++	public void operator *=(float f)
+@@ -2466,3 +2454 @@ public struct Vector3 : IShape, IShapeMethods<IShape>, IEquatable<Vector3>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(float f)
++	public void operator /=(float f)
+@@ -2500,3 +2486 @@ public struct Vector3 : IShape, IShapeMethods<IShape>, IEquatable<Vector3>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(float f)
++	public void operator %=(float f)
+diff --git a/raw/HalflingCore/Halfling/Geometry/Vector4.cs b/baseline/HalflingCore/Halfling/Geometry/Vector4.cs
+index 195c39e..f1e9f34 100644
+--- a/raw/HalflingCore/Halfling/Geometry/Vector4.cs
++++ b/baseline/HalflingCore/Halfling/Geometry/Vector4.cs
+@@ -5224 +5224 @@ public struct Vector4 : IShape, IShapeMethods<IShape>, IEquatable<Vector4>, ICom
+-			total.op_AdditionAssignment(point);
++			total += point;
+@@ -5333,3 +5333 @@ public struct Vector4 : IShape, IShapeMethods<IShape>, IEquatable<Vector4>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_AdditionAssignment(in Vector4 v)
++	public void operator +=(in Vector4 v)
+@@ -5358,3 +5356 @@ public struct Vector4 : IShape, IShapeMethods<IShape>, IEquatable<Vector4>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_SubtractionAssignment(in Vector4 v)
++	public void operator -=(in Vector4 v)
+@@ -5397,3 +5393 @@ public struct Vector4 : IShape, IShapeMethods<IShape>, IEquatable<Vector4>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(in Vector4 v)
++	public void operator *=(in Vector4 v)
+@@ -5422,3 +5416 @@ public struct Vector4 : IShape, IShapeMethods<IShape>, IEquatable<Vector4>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(in Vector4 v)
++	public void operator /=(in Vector4 v)
+@@ -5447,3 +5439 @@ public struct Vector4 : IShape, IShapeMethods<IShape>, IEquatable<Vector4>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(in Vector4 v)
++	public void operator %=(in Vector4 v)
+@@ -5475,3 +5465 @@ public struct Vector4 : IShape, IShapeMethods<IShape>, IEquatable<Vector4>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(float f)
++	public void operator *=(float f)
+@@ -5509,3 +5497 @@ public struct Vector4 : IShape, IShapeMethods<IShape>, IEquatable<Vector4>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(float f)
++	public void operator /=(float f)
+@@ -5543,3 +5529 @@ public struct Vector4 : IShape, IShapeMethods<IShape>, IEquatable<Vector4>, ICom
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(float f)
++	public void operator %=(float f)
+diff --git a/raw/HalflingCore/Halfling/Graphics/Color.cs b/baseline/HalflingCore/Halfling/Graphics/Color.cs
+index 4080ec5..3133d00 100644
+--- a/raw/HalflingCore/Halfling/Graphics/Color.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/Color.cs
+@@ -5663,3 +5663 @@ public struct Color : IObjectTextSerializable, IBaseSerializable<ObjectTextSeria
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_AdditionAssignment(in Color c)
++	public void operator +=(in Color c)
+@@ -5691,3 +5689 @@ public struct Color : IObjectTextSerializable, IBaseSerializable<ObjectTextSeria
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_SubtractionAssignment(in Color c)
++	public void operator -=(in Color c)
+@@ -5733,3 +5729 @@ public struct Color : IObjectTextSerializable, IBaseSerializable<ObjectTextSeria
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(in Color c)
++	public void operator *=(in Color c)
+@@ -5761,3 +5755 @@ public struct Color : IObjectTextSerializable, IBaseSerializable<ObjectTextSeria
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(in Color c)
++	public void operator /=(in Color c)
+@@ -5789,3 +5781 @@ public struct Color : IObjectTextSerializable, IBaseSerializable<ObjectTextSeria
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(in Color c)
++	public void operator %=(in Color c)
+@@ -5821,3 +5811 @@ public struct Color : IObjectTextSerializable, IBaseSerializable<ObjectTextSeria
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(float f)
++	public void operator *=(float f)
+@@ -5853,3 +5841 @@ public struct Color : IObjectTextSerializable, IBaseSerializable<ObjectTextSeria
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(float f)
++	public void operator /=(float f)
+@@ -5885,3 +5871 @@ public struct Color : IObjectTextSerializable, IBaseSerializable<ObjectTextSeria
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(float f)
++	public void operator %=(float f)
+diff --git a/raw/HalflingCore/Halfling/Graphics/IntColor.cs b/baseline/HalflingCore/Halfling/Graphics/IntColor.cs
+index 272f932..a431aec 100644
+--- a/raw/HalflingCore/Halfling/Graphics/IntColor.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/IntColor.cs
+@@ -5164,3 +5164 @@ public struct IntColor : IObjectTextSerializable, IBaseSerializable<ObjectTextSe
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_AdditionAssignment(IntColor c)
++	public void operator +=(IntColor c)
+@@ -5187,3 +5185 @@ public struct IntColor : IObjectTextSerializable, IBaseSerializable<ObjectTextSe
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_SubtractionAssignment(IntColor c)
++	public void operator -=(IntColor c)
+@@ -5210,3 +5206 @@ public struct IntColor : IObjectTextSerializable, IBaseSerializable<ObjectTextSe
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(IntColor c)
++	public void operator *=(IntColor c)
+@@ -5233,3 +5227 @@ public struct IntColor : IObjectTextSerializable, IBaseSerializable<ObjectTextSe
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(IntColor c)
++	public void operator /=(IntColor c)
+@@ -5256,3 +5248 @@ public struct IntColor : IObjectTextSerializable, IBaseSerializable<ObjectTextSe
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(IntColor c)
++	public void operator %=(IntColor c)
+@@ -5288,3 +5278 @@ public struct IntColor : IObjectTextSerializable, IBaseSerializable<ObjectTextSe
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_MultiplicationAssignment(byte f)
++	public void operator *=(byte f)
+@@ -5320,3 +5308 @@ public struct IntColor : IObjectTextSerializable, IBaseSerializable<ObjectTextSe
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_DivisionAssignment(byte f)
++	public void operator /=(byte f)
+@@ -5352,3 +5338 @@ public struct IntColor : IObjectTextSerializable, IBaseSerializable<ObjectTextSe
+-	[SpecialName]
+-	[CompilerFeatureRequired("UserDefinedCompoundAssignmentOperators")]
+-	public void op_ModulusAssignment(byte f)
++	public void operator %=(byte f)
+diff --git a/raw/HalflingCore/Halfling/Graphics/Quad.cs b/baseline/HalflingCore/Halfling/Graphics/Quad.cs
+index 80cef07..8d9996e 100644
+--- a/raw/HalflingCore/Halfling/Graphics/Quad.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/Quad.cs
+@@ -300,4 +300,4 @@ public struct Quad : IEquatable<Quad>
+-		V1.Location.op_AdditionAssignment(in offset);
+-		V2.Location.op_AdditionAssignment(in offset);
+-		V3.Location.op_AdditionAssignment(in offset);
+-		V4.Location.op_AdditionAssignment(in offset);
++		V1.Location += offset;
++		V2.Location += offset;
++		V3.Location += offset;
++		V4.Location += offset;
+@@ -328,2 +328,2 @@ public struct Quad : IEquatable<Quad>
+-		V1.Location.op_AdditionAssignment((Vector3)v);
+-		V3.Location.op_AdditionAssignment((Vector3)v);
++		V1.Location += (Vector3)v;
++		V3.Location += (Vector3)v;
+@@ -338,2 +338,2 @@ public struct Quad : IEquatable<Quad>
+-		V2.Location.op_AdditionAssignment((Vector3)v);
+-		V4.Location.op_AdditionAssignment((Vector3)v);
++		V2.Location += (Vector3)v;
++		V4.Location += (Vector3)v;
+@@ -348,2 +348,2 @@ public struct Quad : IEquatable<Quad>
+-		V1.Location.op_AdditionAssignment((Vector3)v);
+-		V2.Location.op_AdditionAssignment((Vector3)v);
++		V1.Location += (Vector3)v;
++		V2.Location += (Vector3)v;
+@@ -358,2 +358,2 @@ public struct Quad : IEquatable<Quad>
+-		V3.Location.op_AdditionAssignment((Vector3)v);
+-		V4.Location.op_AdditionAssignment((Vector3)v);
++		V3.Location += (Vector3)v;
++		V4.Location += (Vector3)v;
+@@ -392,4 +392,4 @@ public struct Quad : IEquatable<Quad>
+-		V1.Color.op_MultiplicationAssignment(in colorFactor);
+-		V2.Color.op_MultiplicationAssignment(in colorFactor);
+-		V3.Color.op_MultiplicationAssignment(in colorFactor);
+-		V4.Color.op_MultiplicationAssignment(in colorFactor);
++		V1.Color *= colorFactor;
++		V2.Color *= colorFactor;
++		V3.Color *= colorFactor;
++		V4.Color *= colorFactor;
+diff --git a/raw/HalflingCore/Halfling/Graphics/RenderTrees/QuadListNode.cs b/baseline/HalflingCore/Halfling/Graphics/RenderTrees/QuadListNode.cs
+index 4110a35..e6ec8ef 100644
+--- a/raw/HalflingCore/Halfling/Graphics/RenderTrees/QuadListNode.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/RenderTrees/QuadListNode.cs
+@@ -435,4 +435,4 @@ public class QuadListNode : BaseRenderTreeLeafNode<QuadListNode>, IMaterial, ILi
+-			quad.V1.Color.op_MultiplicationAssignment(in vertexColorScale);
+-			quad.V2.Color.op_MultiplicationAssignment(in vertexColorScale);
+-			quad.V3.Color.op_MultiplicationAssignment(in vertexColorScale);
+-			quad.V4.Color.op_MultiplicationAssignment(in vertexColorScale);
++			quad.V1.Color *= vertexColorScale;
++			quad.V2.Color *= vertexColorScale;
++			quad.V3.Color *= vertexColorScale;
++			quad.V4.Color *= vertexColorScale;
+diff --git a/raw/HalflingCore/Halfling/Graphics/RenderTrees/QuadNode.cs b/baseline/HalflingCore/Halfling/Graphics/RenderTrees/QuadNode.cs
+index 22ac619..dce498a 100644
+--- a/raw/HalflingCore/Halfling/Graphics/RenderTrees/QuadNode.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/RenderTrees/QuadNode.cs
+@@ -313,4 +313,4 @@ public class QuadNode : BaseRenderTreeLeafNode<QuadNode>, IMaterial
+-		quad.V1.Color.op_MultiplicationAssignment(in vertexColorScale);
+-		quad.V2.Color.op_MultiplicationAssignment(in vertexColorScale);
+-		quad.V3.Color.op_MultiplicationAssignment(in vertexColorScale);
+-		quad.V4.Color.op_MultiplicationAssignment(in vertexColorScale);
++		quad.V1.Color *= vertexColorScale;
++		quad.V2.Color *= vertexColorScale;
++		quad.V3.Color *= vertexColorScale;
++		quad.V4.Color *= vertexColorScale;
+diff --git a/raw/HalflingCore/Halfling/Graphics/RenderTrees/RenderBatchUtil.cs b/baseline/HalflingCore/Halfling/Graphics/RenderTrees/RenderBatchUtil.cs
+index 4e7b0a9..f8b9872 100644
+--- a/raw/HalflingCore/Halfling/Graphics/RenderTrees/RenderBatchUtil.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/RenderTrees/RenderBatchUtil.cs
+@@ -53,4 +53,4 @@ public static class RenderBatchUtil
+-		quad.V1.Color.op_MultiplicationAssignment(in renderSettings.ColorScale);
+-		quad.V2.Color.op_MultiplicationAssignment(in renderSettings.ColorScale);
+-		quad.V3.Color.op_MultiplicationAssignment(in renderSettings.ColorScale);
+-		quad.V4.Color.op_MultiplicationAssignment(in renderSettings.ColorScale);
++		quad.V1.Color *= renderSettings.ColorScale;
++		quad.V2.Color *= renderSettings.ColorScale;
++		quad.V3.Color *= renderSettings.ColorScale;
++		quad.V4.Color *= renderSettings.ColorScale;
+diff --git a/raw/HalflingCore/Halfling/Graphics/RenderTrees/RenderTreeRoot.cs b/baseline/HalflingCore/Halfling/Graphics/RenderTrees/RenderTreeRoot.cs
+index 751d683..71d3f13 100644
+--- a/raw/HalflingCore/Halfling/Graphics/RenderTrees/RenderTreeRoot.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/RenderTrees/RenderTreeRoot.cs
+@@ -458 +458 @@ public class RenderTreeRoot : InternalNode, IDisposable
+-		ontoSettings.ColorScale.op_MultiplicationAssignment(in newSettings.ColorScale);
++		ontoSettings.ColorScale *= newSettings.ColorScale;
+diff --git a/raw/HalflingCore/Halfling/Graphics/Seg.cs b/baseline/HalflingCore/Halfling/Graphics/Seg.cs
+index 7e9eb9c..4b1686b 100644
+--- a/raw/HalflingCore/Halfling/Graphics/Seg.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/Seg.cs
+@@ -185,2 +185,2 @@ public struct Seg : IEquatable<Seg>
+-		V1.Color.op_MultiplicationAssignment(in colorFactor);
+-		V2.Color.op_MultiplicationAssignment(in colorFactor);
++		V1.Color *= colorFactor;
++		V2.Color *= colorFactor;
+diff --git a/raw/HalflingCore/Halfling/Graphics/Text/TextBuilder.cs b/baseline/HalflingCore/Halfling/Graphics/Text/TextBuilder.cs
+index 49f3040..50a421b 100644
+--- a/raw/HalflingCore/Halfling/Graphics/Text/TextBuilder.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/Text/TextBuilder.cs
+@@ -766 +766 @@ public class TextBuilder
+-						spriteSize.op_MultiplicationAssignment(newFormatState.Font.GetLineHeight(newFormatState.FontSize, newFormatState.Style));
++						spriteSize *= newFormatState.Font.GetLineHeight(newFormatState.FontSize, newFormatState.Style);
+@@ -773 +773 @@ public class TextBuilder
+-						baseSize.op_MultiplicationAssignment(FontScale);
++						baseSize *= FontScale;
+@@ -946 +946 @@ public class TextBuilder
+-				offset.op_AdditionAssignment(new IntVector2(0, (int)(0.5f * (float)layoutSize)));
++				offset += new IntVector2(0, (int)(0.5f * (float)layoutSize));
+diff --git a/raw/HalflingCore/Halfling/Graphics/Tri.cs b/baseline/HalflingCore/Halfling/Graphics/Tri.cs
+index 8275a3a..16fc589 100644
+--- a/raw/HalflingCore/Halfling/Graphics/Tri.cs
++++ b/baseline/HalflingCore/Halfling/Graphics/Tri.cs
+@@ -106,3 +106,3 @@ public struct Tri : IEquatable<Tri>
+-		V1.Color.op_MultiplicationAssignment(in colorFactor);
+-		V2.Color.op_MultiplicationAssignment(in colorFactor);
+-		V3.Color.op_MultiplicationAssignment(in colorFactor);
++		V1.Color *= colorFactor;
++		V2.Color *= colorFactor;
++		V3.Color *= colorFactor;
+diff --git a/raw/HalflingCore/Halfling/Gui/Components/Rects/FilledRectProvider.cs b/baseline/HalflingCore/Halfling/Gui/Components/Rects/FilledRectProvider.cs
+index 31de555..cfc6c37 100644
+--- a/raw/HalflingCore/Halfling/Gui/Components/Rects/FilledRectProvider.cs
++++ b/baseline/HalflingCore/Halfling/Gui/Components/Rects/FilledRectProvider.cs
+@@ -259 +259 @@ public class FilledRectProvider : IRectProvider
+-			maxSize.op_SubtractionAssignment(RectProvider.ScreenRect.Size - rect.Size);
++			maxSize -= RectProvider.ScreenRect.Size - rect.Size;
+diff --git a/raw/HalflingCore/Halfling/Network/NetworkMessenger.cs b/baseline/HalflingCore/Halfling/Network/NetworkMessenger.cs
+index d683057..9ed8d37 100644
+--- a/raw/HalflingCore/Halfling/Network/NetworkMessenger.cs
++++ b/baseline/HalflingCore/Halfling/Network/NetworkMessenger.cs
+@@ -3290 +3290 @@ public class NetworkMessenger : Messenger
+-		for (LinkedListNode<QueuedMessage> lln = firstMessage; lln != null; lln = GetSendableMessage(lln.Next))
++		for (LinkedListNode<QueuedMessage> node = firstMessage; node != null; node = GetSendableMessage(node.Next))
+@@ -3292 +3292 @@ public class NetworkMessenger : Messenger
+-			int messageLength = lln.Value.Data.Length + GetOverheadForMessage(lln.Value, prevLln?.Value);
++			int messageLength = node.Value.Data.Length + GetOverheadForMessage(node.Value, prevLln?.Value);
+@@ -3299 +3299 @@ public class NetworkMessenger : Messenger
+-			prevLln = lln;
++			prevLln = node;
+diff --git a/raw/HalflingCore/Halfling/Physics2D/Common/Transform.cs b/baseline/HalflingCore/Halfling/Physics2D/Common/Transform.cs
+index 57f4144..fbea74d 100644
+--- a/raw/HalflingCore/Halfling/Physics2D/Common/Transform.cs
++++ b/baseline/HalflingCore/Halfling/Physics2D/Common/Transform.cs
+@@ -2 +2 @@ using System.Numerics;
+-using Halfling.Physics2D.Common.Maths;
++using Complex = Halfling.Physics2D.Common.Maths.Complex;
+diff --git a/raw/HalflingCore/Halfling/Scene2D/Networking/ScenePhysicsNetworker.cs b/baseline/HalflingCore/Halfling/Scene2D/Networking/ScenePhysicsNetworker.cs
+index 09ba5ac..4cdebdc 100644
+--- a/raw/HalflingCore/Halfling/Scene2D/Networking/ScenePhysicsNetworker.cs
++++ b/baseline/HalflingCore/Halfling/Scene2D/Networking/ScenePhysicsNetworker.cs
+@@ -141 +141 @@ public class ScenePhysicsNetworker : SceneStateNetworker<PhysicsState>
+-		leftState.WorldCenter.op_SubtractionAssignment(in rightState.WorldCenter);
++		leftState.WorldCenter -= rightState.WorldCenter;
+@@ -144 +144 @@ public class ScenePhysicsNetworker : SceneStateNetworker<PhysicsState>
+-			leftState.LocalCenter.op_SubtractionAssignment(in rightState.LocalCenter);
++			leftState.LocalCenter -= rightState.LocalCenter;
+@@ -148 +148 @@ public class ScenePhysicsNetworker : SceneStateNetworker<PhysicsState>
+-		leftState.LinearVelocity.op_SubtractionAssignment(in rightState.LinearVelocity);
++		leftState.LinearVelocity -= rightState.LinearVelocity;
+@@ -179 +179 @@ public class ScenePhysicsNetworker : SceneStateNetworker<PhysicsState>
+-		latestState.WorldCenter.op_AdditionAssignment(latestState.LinearVelocity * (float)extrapolationTime);
++		latestState.WorldCenter += latestState.LinearVelocity * (float)extrapolationTime;
+diff --git a/raw/HalflingCore/Halfling/Scene2D/Networking/SceneTransformNetworker.cs b/baseline/HalflingCore/Halfling/Scene2D/Networking/SceneTransformNetworker.cs
+index 9e6b472..a3e80d7 100644
+--- a/raw/HalflingCore/Halfling/Scene2D/Networking/SceneTransformNetworker.cs
++++ b/baseline/HalflingCore/Halfling/Scene2D/Networking/SceneTransformNetworker.cs
+@@ -160 +160 @@ public class SceneTransformNetworker : SceneStateNetworker<TransformState>
+-			leftState.Location.op_SubtractionAssignment(in rightState.Location);
++			leftState.Location -= rightState.Location;
+@@ -168 +168 @@ public class SceneTransformNetworker : SceneStateNetworker<TransformState>
+-			leftState.Scale.op_SubtractionAssignment(in rightState.Scale);
++			leftState.Scale -= rightState.Scale;
+diff --git a/raw/HalflingCore/Halfling/Util.cs b/baseline/HalflingCore/Halfling/Util.cs
+index 9361413..1403ee3 100644
+--- a/raw/HalflingCore/Halfling/Util.cs
++++ b/baseline/HalflingCore/Halfling/Util.cs
+@@ -110 +110 @@ public static class Util
+-			await using (Stream file = File.OpenRead(uri.LocalPath))
++			await using (Stream localFile = File.OpenRead(uri.LocalPath))
+@@ -114 +114 @@ public static class Util
+-					await file.CopyToAsync(toStream, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
++					await localFile.CopyToAsync(toStream, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+@@ -117,5 +117,5 @@ public static class Util
+-				long length = file.Length;
+-				byte[] buffer = new byte[4096];
+-				int totalRead = 0;
+-				DateTime lastProgressReported = DateTime.Now;
+-				TimeSpan tenMS = TimeSpan.FromMilliseconds(10L);
++				long localLength = localFile.Length;
++				byte[] localBuffer = new byte[4096];
++				int localTotalRead = 0;
++				DateTime localLastProgress = DateTime.Now;
++				TimeSpan progressInterval = TimeSpan.FromMilliseconds(10L);
+@@ -125 +125 @@ public static class Util
+-					int read = (num = await file.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(continueOnCapturedContext: false));
++					int read = (num = await localFile.ReadAsync(localBuffer, 0, localBuffer.Length, cancellationToken).ConfigureAwait(continueOnCapturedContext: false));
+@@ -130,3 +130,3 @@ public static class Util
+-					await toStream.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
+-					totalRead += read;
+-					if (totalRead >= length || DateTime.Now > lastProgressReported + tenMS)
++					await toStream.WriteAsync(localBuffer, 0, read, cancellationToken).ConfigureAwait(continueOnCapturedContext: false);
++					localTotalRead += read;
++					if (localTotalRead >= localLength || DateTime.Now > localLastProgress + progressInterval)
+@@ -134,2 +134,2 @@ public static class Util
+-						progress.Report((totalRead, length));
+-						lastProgressReported = DateTime.Now;
++						progress.Report((localTotalRead, localLength));
++						localLastProgress = DateTime.Now;

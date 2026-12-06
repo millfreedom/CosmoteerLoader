@@ -1,0 +1,24 @@
+diff --git a/src/nvcore/Debug.cpp b/src/nvcore/Debug.cpp
+--- a/src/nvcore/Debug.cpp
++++ b/src/nvcore/Debug.cpp
+@@ -604,7 +604,7 @@
+ #    elif NV_CPU_X86
+         ucontext_t * ucp = (ucontext_t *)secret;
+         return (void *) ucp->uc_mcontext->__ss.__eip;
+-#    elif NV_CPU_ARM
++#    elif NV_CPU_ARM || NV_CPU_ARM_64
+         ucontext_t * ucp = (ucontext_t *)secret;
+         return (void *) ucp->uc_mcontext->__ss.__pc;
+ #    else
+diff --git a/src/nvcore/Debug.h b/src/nvcore/Debug.h
+--- a/src/nvcore/Debug.h
++++ b/src/nvcore/Debug.h
+@@ -170,6 +170,8 @@
+         if (ptr == NULL) return true;
+         if (reinterpret_cast<uint64>(ptr) < 0x10000ULL) return false;
+         if (reinterpret_cast<uint64>(ptr) >= 0x000007FFFFFEFFFFULL) return false;
++    #elif NV_CPU_ARM_64
++        return ptr == NULL || reinterpret_cast<uint64>(ptr) >= 0x10000ULL;
+     #else
+ 	    if (reinterpret_cast<uint32>(ptr) == 0xcccccccc) return false;
+ 	    if (reinterpret_cast<uint32>(ptr) == 0xcdcdcdcd) return false;

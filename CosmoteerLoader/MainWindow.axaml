@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CosmoteerLoader.MainWindow"
+        Title="Cosmoteer Loader" Width="680" Height="470" MinWidth="460" MinHeight="400"
+        WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
+    </Style>
+    <Style Selector="Button.launch">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="29,10" />
+    </Style>
+  </Window.Styles>
+  <Grid Margin="28" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="16">
+    <TextBlock Text="Cosmoteer Loader" FontSize="28" FontWeight="Bold" />
+    <Border Grid.Row="1" Classes="card" Padding="16">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="Game installation" FontWeight="SemiBold" />
+          <TextBlock x:Name="GameLocationText" Classes="secondary" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <Button Grid.Column="1" Content="Browse…" Click="BrowseGame" />
+      </Grid>
+    </Border>
+    <Border Grid.Row="2" Classes="card" Padding="16" VerticalAlignment="Top">
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="LaunchOptionTitle" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="LaunchOptionDetail" Classes="secondary" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+      <TextBlock x:Name="StatusText" Grid.ColumnSpan="2" TextWrapping="Wrap" Classes="secondary" />
+      <StackPanel Grid.Row="1">
+        <CheckBox x:Name="DisableGameMods" Content="Launch with game mods disabled" />
+        <CheckBox x:Name="AllowMultipleInstances" Content="Allow multiple instances" />
+        <CheckBox x:Name="HideLauncherAfterStart" Content="Hide launcher after start" />
+      </StackPanel>
+      <Button x:Name="LaunchButton" Grid.Row="1" Grid.Column="1" Classes="launch accent" VerticalAlignment="Bottom"
+              Content="Launch" Click="LaunchGame" />
+    </Grid>
+  </Grid>
+</Window>

@@ -427,6 +427,8 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
-CosmoDoorstop/tools/
-CosmoDoorstop/.xmake/
-CosmoDoorstop/build/
+# Finder metadata
+.DS_Store
+
+# Published CosmoteerLoader packages
+/dist/

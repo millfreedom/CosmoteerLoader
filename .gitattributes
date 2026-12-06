@@ -2,6 +2,8 @@
 # Set default behavior to automatically normalize line endings.
 ###############################################################################
 * text=auto
+*.sh text eol=lf
+NativeSupport/macos/Patching/decompiler-repairs.patch text eol=lf whitespace=-blank-at-eol
 
 ###############################################################################
 # Set default behavior for command prompt diff.

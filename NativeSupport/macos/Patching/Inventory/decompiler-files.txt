@@ -1,0 +1,17 @@
+Cosmoteer/Cosmoteer/Game/Gui/Build/DoorBrushState.cs
+Cosmoteer/Cosmoteer/Game/Gui/Resources/BaseResourcesState.cs
+Cosmoteer/Cosmoteer/Generators/Simulation/SimObjectSpawner.cs
+Cosmoteer/Cosmoteer/Gui/WidgetRules.cs
+Cosmoteer/Cosmoteer/Nebulas/SimNebulasManager.cs
+Cosmoteer/Cosmoteer/Ships/Doors/CommonBaseDoorsManager.cs
+Cosmoteer/Cosmoteer/Ships/Paint/Decal.cs
+Cosmoteer/Cosmoteer/Ships/Paint/DecalsManager.cs
+Cosmoteer/Cosmoteer/Ships/Parts/CommonBasePartsManager.cs
+Cosmoteer/Cosmoteer/Ships/Parts/Part.cs
+Cosmoteer/Cosmoteer/Ships/Parts/PartComponentRules.cs
+Cosmoteer/Cosmoteer/Ships/Parts/Thrusters/ThrusterManager.cs
+Cosmoteer/Cosmoteer/Ships/Parts/Weapons/TurretWeapon.cs
+Cosmoteer/Cosmoteer/Ships/Statuses/Subhandlers/StatusEffectApplicator.cs
+Cosmoteer/Cosmoteer/Simulation/Doodads/PlanetDoodad.cs
+HalflingCore/Halfling/Network/NetworkMessenger.cs
+HalflingCore/Halfling/Util.cs

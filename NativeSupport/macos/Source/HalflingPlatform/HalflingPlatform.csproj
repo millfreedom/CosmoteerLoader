@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Library</OutputType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../HalflingCore/HalflingCore.csproj" Condition="'$(CosmoteerPatchedCore)' == ''" />
+        <ProjectReference Include="../HalflingPlatformMac/HalflingPlatformMac.csproj" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(CosmoteerPatchedCore)' != ''">
+        <Reference Include="HalflingCore" HintPath="$(CosmoteerPatchedCore)" Private="false" />
+        <PackageReference Include="DynamicLanguageRuntime" />
+        <PackageReference Include="GameAnalytics.Net.Core.SDK" />
+        <PackageReference Include="IronPython" />
+        <PackageReference Include="JetBrains.Profiler.Api" />
+        <PackageReference Include="KGySoft.Drawing.Core" />
+        <PackageReference Include="MathParser.org-mXparser" />
+        <PackageReference Include="Microsoft.Diagnostics.Runtime" />
+        <PackageReference Include="NVorbis" />
+        <PackageReference Include="Steamworks.NET.AnyCPU" />
+        <PackageReference Include="System.CodeDom" />
+        <PackageReference Include="System.Runtime.Caching" />
+        <PackageReference Include="TeximpNet" />
+    </ItemGroup>
+
+</Project>

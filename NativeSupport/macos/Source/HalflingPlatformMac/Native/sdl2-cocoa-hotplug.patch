@@ -1,0 +1,1541 @@
+diff --git a/src/video/SDL_video.c b/src/video/SDL_video.c
+index 2f6c631..1f30985 100644
+--- a/src/video/SDL_video.c
++++ b/src/video/SDL_video.c
+@@ -963,6 +963,15 @@ int SDL_GetCurrentDisplayMode(int displayIndex, SDL_DisplayMode *mode)
+     return 0;
+ }
+ 
++#if defined(__MACOSX__) && defined(SDL_VIDEO_DRIVER_COCOA)
++static SDL_bool Cocoa_DisplayModeMatchesIdentity(const SDL_DisplayMode *requested, const SDL_DisplayMode *candidate)
++{
++    return requested->driverdata == candidate->driverdata && requested->format == candidate->format &&
++           requested->w == candidate->w && requested->h == candidate->h &&
++           (!candidate->refresh_rate || requested->refresh_rate == candidate->refresh_rate);
++}
++#endif
++
+ static SDL_DisplayMode *SDL_GetClosestDisplayModeForDisplay(SDL_VideoDisplay *display,
+                                                             const SDL_DisplayMode *mode,
+                                                             SDL_DisplayMode *closest)
+@@ -971,12 +980,24 @@ static SDL_DisplayMode *SDL_GetClosestDisplayModeForDisplay(SDL_VideoDisplay *di
+     int target_refresh_rate;
+     int i;
+     SDL_DisplayMode *current, *match;
++#if defined(__MACOSX__) && defined(SDL_VIDEO_DRIVER_COCOA)
++    SDL_bool use_cocoa_identity;
++#endif
+ 
+     if (!mode || !closest) {
+         SDL_InvalidParamError("mode/closest");
+         return NULL;
+     }
+ 
++#if defined(__MACOSX__) && defined(SDL_VIDEO_DRIVER_COCOA)
++    /* The saved desktop may share its logical SDL fields with a preferred HiDPI mode. */
++    use_cocoa_identity = mode->driverdata && SDL_strcmp(_this->name, "cocoa") == 0;
++    if (use_cocoa_identity && Cocoa_DisplayModeMatchesIdentity(mode, &display->desktop_mode)) {
++        *closest = display->desktop_mode;
++        return closest;
++    }
++#endif
++
+     /* Default to the desktop format */
+     if (mode->format) {
+         target_format = mode->format;
+@@ -994,6 +1015,12 @@ static SDL_DisplayMode *SDL_GetClosestDisplayModeForDisplay(SDL_VideoDisplay *di
+     match = NULL;
+     for (i = 0; i < SDL_GetNumDisplayModesForDisplay(display); ++i) {
+         current = &display->display_modes[i];
++#if defined(__MACOSX__) && defined(SDL_VIDEO_DRIVER_COCOA)
++        if (use_cocoa_identity && Cocoa_DisplayModeMatchesIdentity(mode, current)) {
++            *closest = *current;
++            return closest;
++        }
++#endif
+ 
+         if (current->w && (current->w < mode->w)) {
+             /* Out of sorted modes large enough here */
+@@ -1180,7 +1207,9 @@ static int GetRectDisplayIndex(int x, int y, int w, int h)
+     if (_this) {
+         for (i = 0; i < _this->num_displays; ++i) {
+             SDL_Rect display_rect;
+-            SDL_GetDisplayBounds(i, &display_rect);
++            if (SDL_GetDisplayBounds(i, &display_rect) < 0 || SDL_RectEmpty(&display_rect)) {
++                continue;
++            }
+ 
+             /* Check if the window is fully enclosed */
+             if (SDL_EnclosePoints(&center, 1, &display_rect, NULL)) {
+@@ -1202,6 +1231,10 @@ static int GetRectDisplayIndex(int x, int y, int w, int h)
+     }
+ 
+     if (closest < 0) {
++        if (_this && _this->num_displays > 0) {
++            /* Keep a valid index for window code even while all known displays are offline. */
++            return 0;
++        }
+         SDL_SetError("Couldn't find any displays");
+     }
+ 
+@@ -1293,8 +1326,14 @@ SDL_VideoDisplay *SDL_GetDisplayForWindow(SDL_Window *window)
+ 
+ int SDL_SetWindowDisplayMode(SDL_Window *window, const SDL_DisplayMode *mode)
+ {
++#if defined(__MACOSX__) && defined(SDL_VIDEO_DRIVER_COCOA)
++    SDL_DisplayMode previous_mode;
++#endif
+     CHECK_WINDOW_MAGIC(window, -1);
+ 
++#if defined(__MACOSX__) && defined(SDL_VIDEO_DRIVER_COCOA)
++    previous_mode = window->fullscreen_mode;
++#endif
+     if (mode) {
+         window->fullscreen_mode = *mode;
+     } else {
+@@ -1303,18 +1342,27 @@ int SDL_SetWindowDisplayMode(SDL_Window *window, const SDL_DisplayMode *mode)
+ 
+     if (FULLSCREEN_VISIBLE(window) && (window->flags & SDL_WINDOW_FULLSCREEN_DESKTOP) != SDL_WINDOW_FULLSCREEN_DESKTOP) {
+         SDL_DisplayMode fullscreen_mode;
+-        if (SDL_GetWindowDisplayMode(window, &fullscreen_mode) == 0) {
+-            if (SDL_SetDisplayModeForDisplay(SDL_GetDisplayForWindow(window), &fullscreen_mode) == 0) {
++        int result = SDL_GetWindowDisplayMode(window, &fullscreen_mode);
++        if (result == 0) {
++            result = SDL_SetDisplayModeForDisplay(SDL_GetDisplayForWindow(window), &fullscreen_mode);
++        }
++        if (result == 0) {
+ #ifndef __ANDROID__
+-                /* Android may not resize the window to exactly what our fullscreen mode is, especially on
+-                 * windowed Android environments like the Chromebook or Samsung DeX.  Given this, we shouldn't
+-                 * use fullscreen_mode.w and fullscreen_mode.h, but rather get our current native size.  As such,
+-                 * Android's SetWindowFullscreen will generate the window event for us with the proper final size.
+-                 */
+-                SDL_SendWindowEvent(window, SDL_WINDOWEVENT_RESIZED, fullscreen_mode.w, fullscreen_mode.h);
++            /* Android may not resize the window to exactly what our fullscreen mode is, especially on
++             * windowed Android environments like the Chromebook or Samsung DeX. Given this, we shouldn't
++             * use fullscreen_mode.w and fullscreen_mode.h, but rather get our current native size. As such,
++             * Android's SetWindowFullscreen will generate the window event for us with the proper final size.
++             */
++            SDL_SendWindowEvent(window, SDL_WINDOWEVENT_RESIZED, fullscreen_mode.w, fullscreen_mode.h);
+ #endif
+-            }
+         }
++#if defined(__MACOSX__) && defined(SDL_VIDEO_DRIVER_COCOA)
++        else if (SDL_strcmp(_this->name, "cocoa") == 0) {
++            /* Cocoa mode changes are synchronous. Restore the old request so callers can recover. */
++            window->fullscreen_mode = previous_mode;
++            return result;
++        }
++#endif
+     }
+     return 0;
+ }
+diff --git a/src/video/cocoa/SDL_cocoamodes.h b/src/video/cocoa/SDL_cocoamodes.h
+index dc6273d..de8c695 100644
+--- a/src/video/cocoa/SDL_cocoamodes.h
++++ b/src/video/cocoa/SDL_cocoamodes.h
+@@ -26,6 +26,10 @@
+ typedef struct
+ {
+     CGDirectDisplayID display;
++    SDL_bool connected;
++    SDL_bool captured_all;
++    CGDisplayChangeSummaryFlags pending_changes;
++    struct Cocoa_RetiredDisplayModes *retired_modes;
+ } SDL_DisplayData;
+ 
+ typedef struct
+@@ -34,6 +38,7 @@ typedef struct
+ } SDL_DisplayModeData;
+ 
+ extern void Cocoa_InitModes(_THIS);
++extern void Cocoa_RefreshDisplays(_THIS);
+ extern int Cocoa_GetDisplayBounds(_THIS, SDL_VideoDisplay * display, SDL_Rect * rect);
+ extern int Cocoa_GetDisplayUsableBounds(_THIS, SDL_VideoDisplay * display, SDL_Rect * rect);
+ extern void Cocoa_GetDisplayModes(_THIS, SDL_VideoDisplay * display);
+diff --git a/src/video/cocoa/SDL_cocoamodes.m b/src/video/cocoa/SDL_cocoamodes.m
+index fa5b184..a877fc8 100644
+--- a/src/video/cocoa/SDL_cocoamodes.m
++++ b/src/video/cocoa/SDL_cocoamodes.m
+@@ -23,6 +23,8 @@
+ #ifdef SDL_VIDEO_DRIVER_COCOA
+ 
+ #include "SDL_cocoavideo.h"
++#include "SDL_atomic.h"
++#include "../../events/SDL_events_c.h"
+ 
+ /* We need this for IODisplayCreateInfoDictionary and kIODisplayOnlyPreferredName */
+ #include <IOKit/graphics/IOGraphicsLib.h>
+@@ -120,6 +122,9 @@ static Uint32 GetDisplayModePixelFormat(CGDisplayModeRef vidmode)
+ {
+     /* This API is deprecated in 10.11 with no good replacement (as of 10.15). */
+     CFStringRef fmt = CGDisplayModeCopyPixelEncoding(vidmode);
++    if (!fmt) {
++        return SDL_PIXELFORMAT_UNKNOWN;
++    }
+     Uint32 pixelformat = SDL_PIXELFORMAT_UNKNOWN;
+ 
+     if (CFStringCompare(fmt, CFSTR(IO32BitDirectPixels),
+@@ -140,7 +145,7 @@ static Uint32 GetDisplayModePixelFormat(CGDisplayModeRef vidmode)
+     return pixelformat;
+ }
+ 
+-static SDL_bool GetDisplayMode(_THIS, CGDisplayModeRef vidmode, SDL_bool vidmodeCurrent, CFArrayRef modelist, CVDisplayLinkRef link, SDL_DisplayMode *mode)
++static SDL_bool GetDisplayMode(_THIS, CGDisplayModeRef vidmode, SDL_bool vidmodeCurrent, CFArrayRef modelist, CVDisplayLinkRef link, SDL_DisplayMode *mode, SDL_bool *allocation_failed)
+ {
+     SDL_DisplayModeData *data;
+     bool usableForGUI = CGDisplayModeIsUsableForDesktopGUI(vidmode);
+@@ -163,6 +168,12 @@ static SDL_bool GetDisplayMode(_THIS, CGDisplayModeRef vidmode, SDL_bool vidmode
+     }
+ 
+     modes = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
++    if (!modes) {
++        if (allocation_failed) {
++            *allocation_failed = SDL_TRUE;
++        }
++        return SDL_FALSE;
++    }
+     CFArrayAppendValue(modes, vidmode);
+ 
+     /* If a list of possible diplay modes is passed in, use it to filter out
+@@ -267,6 +278,9 @@ static SDL_bool GetDisplayMode(_THIS, CGDisplayModeRef vidmode, SDL_bool vidmode
+     data = (SDL_DisplayModeData *) SDL_malloc(sizeof(*data));
+     if (!data) {
+         CFRelease(modes);
++        if (allocation_failed) {
++            *allocation_failed = SDL_TRUE;
++        }
+         return SDL_FALSE;
+     }
+     data->modes = modes;
+@@ -282,7 +296,10 @@ static const char *Cocoa_GetDisplayName(CGDirectDisplayID displayID)
+ {
+     /* This API is deprecated in 10.9 with no good replacement (as of 10.15). */
+     io_service_t servicePort = CGDisplayIOServicePort(displayID);
+-    CFDictionaryRef deviceInfo = IODisplayCreateInfoDictionary(servicePort, kIODisplayOnlyPreferredName);
++    CFDictionaryRef deviceInfo = servicePort ? IODisplayCreateInfoDictionary(servicePort, kIODisplayOnlyPreferredName) : NULL;
++    if (!deviceInfo) {
++        return NULL;
++    }
+     NSDictionary *localizedNames = [(__bridge NSDictionary *)deviceInfo objectForKey:[NSString stringWithUTF8String:kDisplayProductName]];
+     const char* displayName = NULL;
+ 
+@@ -293,96 +310,351 @@ static const char *Cocoa_GetDisplayName(CGDirectDisplayID displayID)
+     return displayName;
+ }
+ 
+-void Cocoa_InitModes(_THIS)
+-{ @autoreleasepool
++static SDL_atomic_t pending_display_refresh;
++static SDL_bool display_callback_registered;
++static SDL_bool refreshing_displays;
++
++#define COCOA_DISPLAY_ATTACH_FLAGS (kCGDisplayAddFlag | kCGDisplayEnabledFlag | kCGDisplayUnMirrorFlag)
++#define COCOA_DISPLAY_DETACH_FLAGS (kCGDisplayRemoveFlag | kCGDisplayDisabledFlag | kCGDisplayMirrorFlag)
++#define COCOA_DISPLAY_TOPOLOGY_FLAGS (COCOA_DISPLAY_ATTACH_FLAGS | COCOA_DISPLAY_DETACH_FLAGS)
++
++typedef struct
+ {
+-    CGDisplayErr result;
++    CGDirectDisplayID display;
++    CGDisplayChangeSummaryFlags flags;
++} Cocoa_DisplayChange;
++
++typedef struct Cocoa_RetiredDisplayModes
++{
++    SDL_DisplayMode desktop;
++    SDL_DisplayMode *modes;
++    int num_modes;
++    struct Cocoa_RetiredDisplayModes *next;
++} Cocoa_RetiredDisplayModes;
++
++static SDL_SpinLock display_changes_lock;
++static Cocoa_DisplayChange display_changes[32];
++static unsigned int num_display_changes;
++static SDL_bool display_changes_overflow;
++
++static SDL_bool Cocoa_RefreshDisplayModes(_THIS, SDL_VideoDisplay *display, SDL_bool force);
++
++static void Cocoa_ClearDisplayChanges(void)
++{
++    SDL_AtomicLock(&display_changes_lock);
++    num_display_changes = 0;
++    display_changes_overflow = SDL_FALSE;
++    SDL_AtomicSet(&pending_display_refresh, 0);
++    SDL_AtomicUnlock(&display_changes_lock);
++}
++
++static void Cocoa_ApplyDisplayChanges(_THIS)
++{
++    Cocoa_DisplayChange changes[SDL_arraysize(display_changes)];
++    unsigned int count, j;
++    SDL_bool overflow;
++    int i;
++
++    SDL_AtomicLock(&display_changes_lock);
++    count = num_display_changes;
++    overflow = display_changes_overflow;
++    SDL_memcpy(changes, display_changes, count * sizeof(*changes));
++    num_display_changes = 0;
++    display_changes_overflow = SDL_FALSE;
++    SDL_AtomicUnlock(&display_changes_lock);
++
++    for (i = 0; i < _this->num_displays; ++i) {
++        SDL_VideoDisplay *display = &_this->displays[i];
++        SDL_DisplayData *data = (SDL_DisplayData *)display->driverdata;
++        if (overflow) {
++            /* Resample known screens without treating an unrelated capture as disconnected. */
++            data->pending_changes |= kCGDisplayAddFlag;
++        }
++        for (j = 0; j < count; ++j) {
++            if (changes[j].display == data->display) {
++                data->pending_changes |= changes[j].flags;
++                break;
++            }
++        }
++    }
++}
++
++static void Cocoa_ReleaseDisplayCapture(SDL_DisplayData *data)
++{
++    if (data->captured_all) {
++        CGReleaseAllDisplays();
++        data->captured_all = SDL_FALSE;
++    } else {
++        CGDisplayRelease(data->display);
++    }
++}
++
++static SDL_bool Cocoa_AddDisplay(_THIS, CGDirectDisplayID displayID, SDL_bool send_event)
++{
++    SDL_VideoDisplay display;
++    SDL_DisplayData *displaydata;
++    SDL_DisplayMode mode;
++    CGDisplayModeRef moderef = CGDisplayCopyDisplayMode(displayID);
++    CVDisplayLinkRef link = NULL;
++    SDL_bool added = SDL_FALSE;
++
++    if (!moderef) {
++        return SDL_FALSE;
++    }
++
++    displaydata = (SDL_DisplayData *)SDL_calloc(1, sizeof(*displaydata));
++    if (!displaydata) {
++        CGDisplayModeRelease(moderef);
++        return SDL_FALSE;
++    }
++    displaydata->display = displayID;
++    displaydata->connected = SDL_TRUE;
++
++    CVDisplayLinkCreateWithCGDisplay(displayID, &link);
++    if (GetDisplayMode(_this, moderef, SDL_TRUE, NULL, link, &mode, NULL)) {
++        SDL_zero(display);
++        display.name = (char *)Cocoa_GetDisplayName(displayID);
++        display.desktop_mode = mode;
++        display.current_mode = mode;
++        display.driverdata = displaydata;
++        added = SDL_AddVideoDisplay(&display, send_event) >= 0 ? SDL_TRUE : SDL_FALSE;
++        SDL_free(display.name);
++        if (!added) {
++            CFRelease(((SDL_DisplayModeData *)mode.driverdata)->modes);
++            SDL_free(mode.driverdata);
++        }
++    }
++
++    if (link) {
++        CVDisplayLinkRelease(link);
++    }
++    CGDisplayModeRelease(moderef);
++    if (!added) {
++        SDL_free(displaydata);
++    }
++    return added;
++}
++
++static SDL_bool Cocoa_ContainsDisplay(const CGDirectDisplayID *displays, CGDisplayCount count, CGDirectDisplayID displayID)
++{
++    CGDisplayCount i;
++    for (i = 0; i < count; ++i) {
++        if (displays[i] == displayID) {
++            return SDL_TRUE;
++        }
++    }
++    return SDL_FALSE;
++}
++
++static SDL_bool Cocoa_ReconcileDisplays(_THIS, const CGDirectDisplayID *displays, CGDisplayCount count)
++{
++    int i;
++    CGDisplayCount j;
++    SDL_bool complete = SDL_TRUE;
++
++    /* Keep existing indices stable, including for displays which go offline. */
++    for (i = 0; i < _this->num_displays; ++i) {
++        SDL_VideoDisplay *display = &_this->displays[i];
++        SDL_DisplayData *data = (SDL_DisplayData *)display->driverdata;
++        SDL_bool connected = Cocoa_ContainsDisplay(displays, count, data->display);
++        SDL_bool captured = display->current_mode.driverdata != display->desktop_mode.driverdata;
++        SDL_bool topology_changed = (data->pending_changes & COCOA_DISPLAY_TOPOLOGY_FLAGS) != 0;
++
++        if (captured && (!connected || (data->pending_changes & kCGDisplayRemoveFlag))) {
++            Cocoa_ReleaseDisplayCapture(data);
++            display->current_mode = display->desktop_mode;
++            captured = SDL_FALSE;
++        }
++        if (!connected) {
++            data->pending_changes = 0;
++            if (data->connected) {
++                data->connected = SDL_FALSE;
++                SDL_SendDisplayEvent(display, SDL_DISPLAYEVENT_DISCONNECTED, 0);
++            }
++            continue;
++        }
++
++        if (captured) {
++            /* The running game can switch modes itself. Retain its saved desktop mode. */
++            data->pending_changes &= COCOA_DISPLAY_TOPOLOGY_FLAGS;
++            continue;
++        }
++        if ((!data->connected || data->pending_changes) &&
++            !Cocoa_RefreshDisplayModes(_this, display, !data->connected || topology_changed ? SDL_TRUE : SDL_FALSE)) {
++            complete = SDL_FALSE;
++            continue;
++        }
++        data->pending_changes = 0;
++        if (!data->connected) {
++            data->connected = SDL_TRUE;
++            SDL_SendDisplayEvent(display, SDL_DISPLAYEVENT_CONNECTED, 0);
++        }
++    }
++
++    for (j = 0; j < count; ++j) {
++        for (i = 0; i < _this->num_displays; ++i) {
++            const SDL_DisplayData *data = (const SDL_DisplayData *)_this->displays[i].driverdata;
++            if (data->display == displays[j]) {
++                break;
++            }
++        }
++        if (i == _this->num_displays && !Cocoa_AddDisplay(_this, displays[j], SDL_TRUE)) {
++            complete = SDL_FALSE;
++        }
++    }
++    return complete;
++}
++
++static SDL_bool Cocoa_UpdateDisplayList(_THIS, SDL_bool initial)
++{
++    CGDisplayCount i, count, nonmirror_count = 0;
+     CGDirectDisplayID *displays;
+-    CGDisplayCount numDisplays;
+-    SDL_bool isstack;
+-    int pass, i;
++    CGDisplayErr result;
++    SDL_bool isstack, complete = SDL_TRUE;
+ 
+-    result = CGGetOnlineDisplayList(0, NULL, &numDisplays);
++    result = CGGetOnlineDisplayList(0, NULL, &count);
+     if (result != kCGErrorSuccess) {
+         CG_SetError("CGGetOnlineDisplayList()", result);
+-        return;
++        return SDL_FALSE;
++    }
++    if (!count) {
++        if (!initial) {
++            Cocoa_ReconcileDisplays(_this, NULL, 0);
++        }
++        return SDL_TRUE;
+     }
+-    displays = SDL_small_alloc(CGDirectDisplayID, numDisplays, &isstack);
+-    result = CGGetOnlineDisplayList(numDisplays, displays, &numDisplays);
++    displays = SDL_small_alloc(CGDirectDisplayID, count, &isstack);
++    if (!displays) {
++        SDL_OutOfMemory();
++        return SDL_FALSE;
++    }
++    result = CGGetOnlineDisplayList(count, displays, &count);
+     if (result != kCGErrorSuccess) {
+         CG_SetError("CGGetOnlineDisplayList()", result);
+         SDL_small_free(displays, isstack);
+-        return;
++        return SDL_FALSE;
+     }
+ 
+-    /* Pick up the primary display in the first pass, then get the rest */
+-    for (pass = 0; pass < 2; ++pass) {
+-        for (i = 0; i < numDisplays; ++i) {
+-            SDL_VideoDisplay display;
+-            SDL_DisplayData *displaydata;
+-            SDL_DisplayMode mode;
+-            CGDisplayModeRef moderef = NULL;
+-            CVDisplayLinkRef link = NULL;
++    for (i = 0; i < count; ++i) {
++        if (CGDisplayMirrorsDisplay(displays[i]) == kCGNullDirectDisplay) {
++            displays[nonmirror_count++] = displays[i];
++        }
++    }
+ 
+-            if (pass == 0) {
+-                if (!CGDisplayIsMain(displays[i])) {
+-                    continue;
+-                }
+-            } else {
+-                if (CGDisplayIsMain(displays[i])) {
+-                    continue;
++    if (initial) {
++        int pass;
++        /* Preserve SDL's startup order: primary display, then the others. */
++        for (pass = 0; pass < 2; ++pass) {
++            for (i = 0; i < nonmirror_count; ++i) {
++                if ((CGDisplayIsMain(displays[i]) != 0) == (pass == 0) &&
++                    !Cocoa_AddDisplay(_this, displays[i], SDL_FALSE)) {
++                    complete = SDL_FALSE;
+                 }
+             }
++        }
++    } else {
++        complete = Cocoa_ReconcileDisplays(_this, displays, nonmirror_count);
++    }
++    SDL_small_free(displays, isstack);
++    return complete;
++}
+ 
+-            if (CGDisplayMirrorsDisplay(displays[i]) != kCGNullDirectDisplay) {
+-                continue;
+-            }
++static void Cocoa_DisplayReconfigured(CGDirectDisplayID displayID, CGDisplayChangeSummaryFlags flags, void *userdata)
++{
++    unsigned int i;
+ 
+-            moderef = CGDisplayCopyDisplayMode(displays[i]);
++    if (flags & kCGDisplayBeginConfigurationFlag) {
++        return;
++    }
++    flags &= COCOA_DISPLAY_TOPOLOGY_FLAGS | kCGDisplaySetModeFlag;
++    if (!flags) {
++        return;
++    }
+ 
+-            if (!moderef) {
+-                continue;
+-            }
++    /* Copy IDs and flags only. CoreGraphics can call this inside a mode switch. */
++    SDL_AtomicLock(&display_changes_lock);
++    for (i = 0; i < num_display_changes; ++i) {
++        if (display_changes[i].display == displayID) {
++            display_changes[i].flags |= flags;
++            break;
++        }
++    }
++    if (i == num_display_changes) {
++        if (i < SDL_arraysize(display_changes)) {
++            display_changes[i].display = displayID;
++            display_changes[i].flags = flags;
++            ++num_display_changes;
++        } else {
++            display_changes_overflow = SDL_TRUE;
++        }
++    }
++    SDL_AtomicSet(&pending_display_refresh, 1);
++    SDL_AtomicUnlock(&display_changes_lock);
++}
+ 
+-            displaydata = (SDL_DisplayData *) SDL_malloc(sizeof(*displaydata));
+-            if (!displaydata) {
+-                CGDisplayModeRelease(moderef);
+-                continue;
+-            }
+-            displaydata->display = displays[i];
+-
+-            CVDisplayLinkCreateWithCGDisplay(displays[i], &link);
+-
+-            SDL_zero(display);
+-            /* this returns a stddup'ed string */
+-            display.name = (char *)Cocoa_GetDisplayName(displays[i]);
+-            if (!GetDisplayMode(_this, moderef, SDL_TRUE, NULL, link, &mode)) {
+-                CVDisplayLinkRelease(link);
+-                CGDisplayModeRelease(moderef);
+-                SDL_free(display.name);
+-                SDL_free(displaydata);
+-                continue;
+-            }
++void Cocoa_InitModes(_THIS)
++{ @autoreleasepool
++{
++    Cocoa_ClearDisplayChanges();
++    display_callback_registered = CGDisplayRegisterReconfigurationCallback(Cocoa_DisplayReconfigured, NULL) ==
++                                  kCGErrorSuccess ? SDL_TRUE : SDL_FALSE;
++    if (!Cocoa_UpdateDisplayList(_this, SDL_TRUE)) {
++        SDL_AtomicSet(&pending_display_refresh, 1);
++    }
++}}
+ 
+-            CVDisplayLinkRelease(link);
+-            CGDisplayModeRelease(moderef);
++void Cocoa_RefreshDisplays(_THIS)
++{
++    if (refreshing_displays || ![NSThread isMainThread]) {
++        return;
++    }
++    if (!SDL_AtomicSet(&pending_display_refresh, 0) && display_callback_registered) {
++        return;
++    }
+ 
+-            display.desktop_mode = mode;
+-            display.current_mode = mode;
+-            display.driverdata = displaydata;
+-            SDL_AddVideoDisplay(&display, SDL_FALSE);
+-            SDL_free(display.name);
+-        }
++    /* SDL_AddVideoDisplay can move the array; only the top-level event loop may update it. */
++    refreshing_displays = SDL_TRUE;
++    Cocoa_ApplyDisplayChanges(_this);
++    if (!Cocoa_UpdateDisplayList(_this, SDL_FALSE)) {
++        SDL_AtomicSet(&pending_display_refresh, 1);
++    }
++    refreshing_displays = SDL_FALSE;
++}
++
++/* Cocoa itself can pump events while holding a pointer into the display array.
++ * This private export is called by the game and is not in SDL's dynapi table. */
++__attribute__((visibility("default"))) void SDLCALL SDL_CosmoteerRefreshCocoaDisplays(void)
++{ @autoreleasepool
++{
++    SDL_VideoDevice *device = SDL_GetVideoDevice();
++    if (device && SDL_strcmp(device->name, "cocoa") == 0) {
++        Cocoa_RefreshDisplays(device);
+     }
+-    SDL_small_free(displays, isstack);
+ }}
+ 
++/* driverdata must come from a mode returned by this SDL image. Its native
++ * fallback modes share the primary mode's logical and pixel dimensions. */
++__attribute__((visibility("default"))) int SDLCALL SDL_CosmoteerGetCocoaDisplayModePixels(const void *driverdata, int *width, int *height)
++{
++    SDL_VideoDevice *device = SDL_GetVideoDevice();
++    const SDL_DisplayModeData *data = (const SDL_DisplayModeData *)driverdata;
++    CGDisplayModeRef mode;
++
++    if (!device || SDL_strcmp(device->name, "cocoa") != 0 || !data || !width || !height) {
++        return -1;
++    }
++    mode = (CGDisplayModeRef)CFArrayGetValueAtIndex(data->modes, 0);
++    *width = (int)CGDisplayModeGetPixelWidth(mode);
++    *height = (int)CGDisplayModeGetPixelHeight(mode);
++    return *width > 0 && *height > 0 ? 0 : -1;
++}
++
+ int Cocoa_GetDisplayBounds(_THIS, SDL_VideoDisplay * display, SDL_Rect * rect)
+ {
+     SDL_DisplayData *displaydata = (SDL_DisplayData *) display->driverdata;
+     CGRect cgrect;
+ 
+-    cgrect = CGDisplayBounds(displaydata->display);
++    cgrect = displaydata->connected ? CGDisplayBounds(displaydata->display) : CGRectZero;
+     rect->x = (int)cgrect.origin.x;
+     rect->y = (int)cgrect.origin.y;
+     rect->w = (int)cgrect.size.width;
+@@ -397,6 +669,11 @@ int Cocoa_GetDisplayUsableBounds(_THIS, SDL_VideoDisplay * display, SDL_Rect * r
+     NSArray *screens = [NSScreen screens];
+     NSScreen *screen = nil;
+ 
++    if (!displaydata->connected) {
++        SDL_zerop(rect);
++        return 0;
++    }
++
+     /* !!! FIXME: maybe track the NSScreen in SDL_DisplayData? */
+     for (NSScreen *i in screens) {
+         const CGDirectDisplayID thisDisplay = (CGDirectDisplayID) [[[i deviceDescription] objectForKey:@"NSScreenNumber"] unsignedIntValue];
+@@ -406,9 +683,8 @@ int Cocoa_GetDisplayUsableBounds(_THIS, SDL_VideoDisplay * display, SDL_Rect * r
+         }
+     }
+ 
+-    SDL_assert(screen != nil);  /* didn't find it?! */
+     if (screen == nil) {
+-        return -1;
++        return SDL_SetError("Display is no longer available");
+     }
+ 
+     {
+@@ -429,6 +705,10 @@ int Cocoa_GetDisplayDPI(_THIS, SDL_VideoDisplay * display, float * ddpi, float *
+ 
+     SDL_DisplayData *data = (SDL_DisplayData *) display->driverdata;
+ 
++    if (!data->connected) {
++        return SDL_SetError("Display is no longer available");
++    }
++
+     /* we need the backingScaleFactor for Retina displays, which is only exposed through NSScreen, not CGDisplay, afaik, so find our screen... */
+     CGFloat scaleFactor = 1.0f;
+     NSArray *screens = [NSScreen screens];
+@@ -446,7 +726,7 @@ int Cocoa_GetDisplayDPI(_THIS, SDL_VideoDisplay * display, float * ddpi, float *
+                 CFBooleanRef dmValues[1] = { kCFBooleanTrue };
+                 CFDictionaryRef dmOptions = CFDictionaryCreate(kCFAllocatorDefault, (const void**) dmKeys, (const void**) dmValues, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks );
+                 CFArrayRef allDisplayModes = CGDisplayCopyAllDisplayModes(dpyid, dmOptions);
+-                CFIndex n = CFArrayGetCount(allDisplayModes);
++                CFIndex n = allDisplayModes ? CFArrayGetCount(allDisplayModes) : 0;
+                 for(CFIndex i = 0; i < n; ++i) {
+                     CGDisplayModeRef m = (CGDisplayModeRef)CFArrayGetValueAtIndex(allDisplayModes, i);
+                     CGFloat width = CGDisplayModeGetPixelWidth(m);
+@@ -468,8 +748,12 @@ int Cocoa_GetDisplayDPI(_THIS, SDL_VideoDisplay * display, float * ddpi, float *
+                         }
+                     }
+                 }
+-                CFRelease(allDisplayModes);
+-                CFRelease(dmOptions);
++                if (allDisplayModes) {
++                    CFRelease(allDisplayModes);
++                }
++                if (dmOptions) {
++                    CFRelease(dmOptions);
++                }
+             } else
+ #endif
+             {
+@@ -500,34 +784,11 @@ int Cocoa_GetDisplayDPI(_THIS, SDL_VideoDisplay * display, float * ddpi, float *
+     return 0;
+ }}
+ 
+-void Cocoa_GetDisplayModes(_THIS, SDL_VideoDisplay * display)
++static CFArrayRef Cocoa_CopyAllDisplayModes(CGDirectDisplayID displayID)
+ {
+-    SDL_DisplayData *data = (SDL_DisplayData *) display->driverdata;
+-    CVDisplayLinkRef link = NULL;
+-    CGDisplayModeRef desktopmoderef;
+-    SDL_DisplayMode desktopmode;
+     CFArrayRef modes;
+     CFDictionaryRef dict = NULL;
+ 
+-    CVDisplayLinkCreateWithCGDisplay(data->display, &link);
+-
+-    desktopmoderef = CGDisplayCopyDisplayMode(data->display);
+-
+-    /* CopyAllDisplayModes won't always contain the desktop display mode (if
+-     * NULL is passed in) - for example on a retina 15" MBP, System Preferences
+-     * allows choosing 1920x1200 but it's not in the list. AddDisplayMode makes
+-     * sure there are no duplicates so it's safe to always add the desktop mode
+-     * even in cases where it is in the CopyAllDisplayModes list.
+-     */
+-    if (desktopmoderef && GetDisplayMode(_this, desktopmoderef, SDL_TRUE, NULL, link, &desktopmode)) {
+-        if (!SDL_AddDisplayMode(display, &desktopmode)) {
+-            CFRelease(((SDL_DisplayModeData*)desktopmode.driverdata)->modes);
+-            SDL_free(desktopmode.driverdata);
+-        }
+-    }
+-
+-    CGDisplayModeRelease(desktopmoderef);
+-
+     /* By default, CGDisplayCopyAllDisplayModes will only get a subset of the
+      * system's available modes. For example on a 15" 2016 MBP, users can
+      * choose 1920x1080@2x in System Preferences but it won't show up here,
+@@ -549,35 +810,181 @@ void Cocoa_GetDisplayModes(_THIS, SDL_VideoDisplay * display)
+                                   1,
+                                   &kCFCopyStringDictionaryKeyCallBacks,
+                                   &kCFTypeDictionaryValueCallBacks);
++        if (!dict) {
++            return NULL;
++        }
+     }
+ #endif
+ 
+-    modes = CGDisplayCopyAllDisplayModes(data->display, dict);
++    modes = CGDisplayCopyAllDisplayModes(displayID, dict);
+ 
+     if (dict) {
+         CFRelease(dict);
+     }
+ 
++    return modes;
++}
++
++static void Cocoa_FreeMode(SDL_DisplayMode *mode)
++{
++    SDL_DisplayModeData *data = (SDL_DisplayModeData *)mode->driverdata;
++    if (data) {
++        CFRelease(data->modes);
++        SDL_free(data);
++    }
++}
++
++static void Cocoa_FreeModeList(SDL_DisplayMode *modes, int num_modes)
++{
++    int i;
++    for (i = 0; i < num_modes; ++i) {
++        Cocoa_FreeMode(&modes[i]);
++    }
++    SDL_free(modes);
++}
++
++static void Cocoa_AddMode(_THIS, SDL_VideoDisplay *display, CGDisplayModeRef moderef, SDL_bool current,
++                          CFArrayRef modes, CVDisplayLinkRef link, SDL_bool *allocation_failed)
++{
++    SDL_DisplayMode mode;
++    if (GetDisplayMode(_this, moderef, current, modes, link, &mode, allocation_failed) &&
++        !SDL_AddDisplayMode(display, &mode)) {
++        Cocoa_FreeMode(&mode);
++    }
++}
++
++static void Cocoa_LoadModeList(_THIS, SDL_VideoDisplay *display, CGDisplayModeRef desktop,
++                               CFArrayRef modes, CVDisplayLinkRef link, SDL_bool *allocation_failed)
++{
++    CFIndex i;
++
+     if (modes) {
+-        CFIndex i;
+         const CFIndex count = CFArrayGetCount(modes);
++        for (i = 0; i < count && (!allocation_failed || !*allocation_failed); ++i) {
++            CGDisplayModeRef moderef = (CGDisplayModeRef)CFArrayGetValueAtIndex(modes, i);
++            Cocoa_AddMode(_this, display, moderef, SDL_FALSE, modes, link, allocation_failed);
++        }
++    }
+ 
+-        for (i = 0; i < count; i++) {
+-            CGDisplayModeRef moderef = (CGDisplayModeRef) CFArrayGetValueAtIndex(modes, i);
+-            SDL_DisplayMode mode;
++    /* Do not let the desktop mode shadow a preferred HiDPI variant with the
++     * same SDL fields. The desktop remains separately available. */
++    if (desktop && (!allocation_failed || !*allocation_failed)) {
++        Cocoa_AddMode(_this, display, desktop, SDL_TRUE, NULL, link, allocation_failed);
++    }
++}
+ 
+-            if (GetDisplayMode(_this, moderef, SDL_FALSE, modes, link, &mode)) {
+-                if (!SDL_AddDisplayMode(display, &mode)) {
+-                    CFRelease(((SDL_DisplayModeData*)mode.driverdata)->modes);
+-                    SDL_free(mode.driverdata);
+-                }
+-            }
+-        }
++void Cocoa_GetDisplayModes(_THIS, SDL_VideoDisplay *display)
++{
++    const SDL_DisplayData *data = (const SDL_DisplayData *)display->driverdata;
++    CVDisplayLinkRef link = NULL;
++    CGDisplayModeRef desktop;
++    CFArrayRef modes;
++
++    if (!data->connected) {
++        return;
++    }
+ 
++    CVDisplayLinkCreateWithCGDisplay(data->display, &link);
++    desktop = CGDisplayCopyDisplayMode(data->display);
++    modes = Cocoa_CopyAllDisplayModes(data->display);
++    Cocoa_LoadModeList(_this, display, desktop, modes, link, NULL);
++    if (modes) {
+         CFRelease(modes);
+     }
++    if (desktop) {
++        CGDisplayModeRelease(desktop);
++    }
++    if (link) {
++        CVDisplayLinkRelease(link);
++    }
++}
++
++static SDL_bool Cocoa_SameDesktopMode(CGDisplayModeRef native_mode, CVDisplayLinkRef link, const SDL_DisplayMode *desktop)
++{
++    const SDL_DisplayModeData *data = (const SDL_DisplayModeData *)desktop->driverdata;
++    CGDisplayModeRef previous = (CGDisplayModeRef)CFArrayGetValueAtIndex(data->modes, 0);
++    return (int)CGDisplayModeGetWidth(native_mode) == desktop->w &&
++           (int)CGDisplayModeGetHeight(native_mode) == desktop->h &&
++           GetDisplayModeRefreshRate(native_mode, link) == desktop->refresh_rate &&
++           GetDisplayModePixelFormat(native_mode) == desktop->format &&
++           CGDisplayModeGetPixelWidth(native_mode) == CGDisplayModeGetPixelWidth(previous) &&
++           CGDisplayModeGetPixelHeight(native_mode) == CGDisplayModeGetPixelHeight(previous);
++}
++
++static SDL_bool Cocoa_RefreshDisplayModes(_THIS, SDL_VideoDisplay *display, SDL_bool force)
++{
++    SDL_DisplayData *data = (SDL_DisplayData *)display->driverdata;
++    CGDisplayModeRef desktop = CGDisplayCopyDisplayMode(data->display);
++    CVDisplayLinkRef link = NULL;
++    CFArrayRef modes = NULL;
++    CFIndex count;
++    SDL_VideoDisplay replacement;
++    Cocoa_RetiredDisplayModes *retired;
++    SDL_bool allocation_failed = SDL_FALSE;
++    SDL_bool complete = SDL_FALSE;
++
++    if (!desktop) {
++        return SDL_FALSE;
++    }
+ 
+-    CVDisplayLinkRelease(link);
++    SDL_zero(replacement);
++    CVDisplayLinkCreateWithCGDisplay(data->display, &link);
++    if (!force && Cocoa_SameDesktopMode(desktop, link, &display->desktop_mode)) {
++        complete = SDL_TRUE;
++        goto done;
++    }
++
++    modes = Cocoa_CopyAllDisplayModes(data->display);
++    if (!modes || !GetDisplayMode(_this, desktop, SDL_TRUE, NULL, link, &replacement.desktop_mode, NULL)) {
++        goto done;
++    }
++
++    /* Reserve the upper bound so SDL_AddDisplayMode only rejects duplicates. */
++    count = CFArrayGetCount(modes);
++    if (count >= SDL_MAX_SINT32) {
++        goto done;
++    }
++    replacement.max_display_modes = (int)count + 1;
++    replacement.display_modes = (SDL_DisplayMode *)SDL_calloc(replacement.max_display_modes, sizeof(SDL_DisplayMode));
++    if (!replacement.display_modes) {
++        goto done;
++    }
++    Cocoa_LoadModeList(_this, &replacement, desktop, modes, link, &allocation_failed);
++    if (allocation_failed || !replacement.num_display_modes) {
++        goto done;
++    }
++
++    retired = (Cocoa_RetiredDisplayModes *)SDL_malloc(sizeof(*retired));
++    if (!retired) {
++        goto done;
++    }
++
++    /* Windows copy SDL_DisplayMode, including its driverdata pointer. */
++    retired->desktop = display->desktop_mode;
++    retired->modes = display->display_modes;
++    retired->num_modes = display->num_display_modes;
++    retired->next = data->retired_modes;
++    data->retired_modes = retired;
++
++    display->desktop_mode = replacement.desktop_mode;
++    display->current_mode = replacement.desktop_mode;
++    display->display_modes = replacement.display_modes;
++    display->num_display_modes = replacement.num_display_modes;
++    display->max_display_modes = replacement.max_display_modes;
++    SDL_zero(replacement);
++    complete = SDL_TRUE;
++
++done:
++    Cocoa_FreeMode(&replacement.desktop_mode);
++    Cocoa_FreeModeList(replacement.display_modes, replacement.num_display_modes);
++    if (modes) {
++        CFRelease(modes);
++    }
++    CGDisplayModeRelease(desktop);
++    if (link) {
++        CVDisplayLinkRelease(link);
++    }
++    return complete;
+ }
+ 
+ static CGError SetDisplayModeForDisplay(CGDirectDisplayID display, SDL_DisplayModeData *data)
+@@ -605,6 +1012,10 @@ int Cocoa_SetDisplayMode(_THIS, SDL_VideoDisplay * display, SDL_DisplayMode * mo
+     CGDisplayFadeReservationToken fade_token = kCGDisplayFadeReservationInvalidToken;
+     CGError result;
+ 
++    if (!displaydata->connected) {
++        return data == display->desktop_mode.driverdata ? 0 : SDL_SetError("Display is no longer available");
++    }
++
+     /* Fade to black to hide resolution-switching flicker */
+     if (CGAcquireDisplayFadeReservation(5, &fade_token) == kCGErrorSuccess) {
+         CGDisplayFade(fade_token, 0.3, kCGDisplayBlendNormal, kCGDisplayBlendSolidColor, 0.0, 0.0, 0.0, TRUE);
+@@ -614,24 +1025,22 @@ int Cocoa_SetDisplayMode(_THIS, SDL_VideoDisplay * display, SDL_DisplayMode * mo
+         /* Restoring desktop mode */
+         SetDisplayModeForDisplay(displaydata->display, data);
+ 
+-        if (CGDisplayIsMain(displaydata->display)) {
+-            CGReleaseAllDisplays();
+-        } else {
+-            CGDisplayRelease(displaydata->display);
++        Cocoa_ReleaseDisplayCapture(displaydata);
++        if (displaydata->pending_changes) {
++            SDL_AtomicSet(&pending_display_refresh, 1);
+         }
+     } else {
+         /* Put up the blanking window (a window above all other windows) */
+-        if (CGDisplayIsMain(displaydata->display)) {
+-            /* If we don't capture all displays, Cocoa tries to rearrange windows... *sigh* */
+-            result = CGCaptureAllDisplays();
+-        } else {
+-            result = CGDisplayCapture(displaydata->display);
+-        }
++        SDL_bool capture_all = CGDisplayIsMain(displaydata->display) ? SDL_TRUE : SDL_FALSE;
++        /* If we don't capture all displays, Cocoa tries to rearrange windows. */
++        result = capture_all ? CGCaptureAllDisplays() : CGDisplayCapture(displaydata->display);
+         if (result != kCGErrorSuccess) {
+             CG_SetError("CGDisplayCapture()", result);
+             goto ERR_NO_CAPTURE;
+         }
+ 
++        displaydata->captured_all = capture_all;
++
+         /* Do the physical switch */
+         result =  SetDisplayModeForDisplay(displaydata->display, data);
+         if (result != kCGErrorSuccess) {
+@@ -650,11 +1059,7 @@ int Cocoa_SetDisplayMode(_THIS, SDL_VideoDisplay * display, SDL_DisplayMode * mo
+ 
+     /* Since the blanking window covers *all* windows (even force quit) correct recovery is crucial */
+ ERR_NO_SWITCH:
+-    if (CGDisplayIsMain(displaydata->display)) {
+-        CGReleaseAllDisplays();
+-    } else {
+-        CGDisplayRelease(displaydata->display);
+-    }
++    Cocoa_ReleaseDisplayCapture(displaydata);
+ ERR_NO_CAPTURE:
+     if (fade_token != kCGDisplayFadeReservationInvalidToken) {
+         CGDisplayFade (fade_token, 0.5, kCGDisplayBlendSolidColor, kCGDisplayBlendNormal, 0.0, 0.0, 0.0, FALSE);
+@@ -667,14 +1072,29 @@ void Cocoa_QuitModes(_THIS)
+ {
+     int i, j;
+ 
++    if (display_callback_registered) {
++        CGDisplayRemoveReconfigurationCallback(Cocoa_DisplayReconfigured, NULL);
++        display_callback_registered = SDL_FALSE;
++    }
++    Cocoa_ClearDisplayChanges();
++
+     for (i = 0; i < _this->num_displays; ++i) {
+         SDL_VideoDisplay *display = &_this->displays[i];
++        SDL_DisplayData *data = (SDL_DisplayData *)display->driverdata;
+         SDL_DisplayModeData *mode;
+ 
+         if (display->current_mode.driverdata != display->desktop_mode.driverdata) {
+             Cocoa_SetDisplayMode(_this, display, &display->desktop_mode);
+         }
+ 
++        while (data->retired_modes) {
++            Cocoa_RetiredDisplayModes *retired = data->retired_modes;
++            data->retired_modes = retired->next;
++            Cocoa_FreeMode(&retired->desktop);
++            Cocoa_FreeModeList(retired->modes, retired->num_modes);
++            SDL_free(retired);
++        }
++
+         mode = (SDL_DisplayModeData *) display->desktop_mode.driverdata;
+         CFRelease(mode->modes);
+ 
+diff --git a/src/video/cocoa/SDL_cocoawindow.m b/src/video/cocoa/SDL_cocoawindow.m
+index 641df81..8632915 100644
+--- a/src/video/cocoa/SDL_cocoawindow.m
++++ b/src/video/cocoa/SDL_cocoawindow.m
+@@ -2320,7 +2320,7 @@ int Cocoa_GetWindowDisplayIndex(_THIS, SDL_Window * window)
+ 
+         for (i = 0; i < _this->num_displays; i++) {
+             SDL_DisplayData *displaydata = (SDL_DisplayData *)_this->displays[i].driverdata;
+-            if (displaydata != NULL && displaydata->display == displayid) {
++            if (displaydata != NULL && displaydata->connected && displaydata->display == displayid) {
+                 return i;
+             }
+         }
+diff --git a/src/audio/coreaudio/SDL_coreaudio.h b/src/audio/coreaudio/SDL_coreaudio.h
+index 2a9fac2..68dde7e 100644
+--- a/src/audio/coreaudio/SDL_coreaudio.h
++++ b/src/audio/coreaudio/SDL_coreaudio.h
+@@ -64,7 +64,8 @@ struct SDL_PrivateAudioData
+     char *thread_error;
+ #ifdef MACOSX_COREAUDIO
+     AudioDeviceID deviceID;
+-    SDL_atomic_t device_change_flag;
++    int default_device_generation;
++    SDL_mutex *queue_lock;
+ #else
+     SDL_bool interrupted;
+     CFTypeRef interruption_listener;
+diff --git a/src/audio/coreaudio/SDL_coreaudio.m b/src/audio/coreaudio/SDL_coreaudio.m
+index 941a2af..863fb8c 100644
+--- a/src/audio/coreaudio/SDL_coreaudio.m
++++ b/src/audio/coreaudio/SDL_coreaudio.m
+@@ -55,6 +55,13 @@ static const AudioObjectPropertyAddress devlist_address = {
+     kAudioObjectPropertyElementMain
+ };
+ 
++static const AudioObjectPropertyAddress default_device_addresses[] = {
++    { kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain },
++    { kAudioHardwarePropertyDefaultInputDevice, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain }
++};
++static SDL_atomic_t default_device_generations[SDL_arraysize(default_device_addresses)];
++static SDL_bool default_device_listeners[SDL_arraysize(default_device_addresses)];
++
+ typedef void (*addDevFn)(const char *name, SDL_AudioSpec *spec, const int iscapture, AudioDeviceID devId, void *data);
+ 
+ typedef struct AudioDeviceList
+@@ -284,13 +291,13 @@ static OSStatus device_list_changed(AudioObjectID systemObj, UInt32 num_addr, co
+ }
+ #endif
+ 
++#ifndef MACOSX_COREAUDIO
++
+ static int open_playback_devices;
+ static int open_capture_devices;
+ static int num_open_devices;
+ static SDL_AudioDevice **open_devices;
+ 
+-#ifndef MACOSX_COREAUDIO
+-
+ static BOOL session_active = NO;
+ 
+ static void pause_audio_devices(void)
+@@ -639,64 +646,38 @@ static const AudioObjectPropertyAddress alive_address = {
+     kAudioObjectPropertyElementMain
+ };
+ 
+-static OSStatus device_unplugged(AudioObjectID devid, UInt32 num_addr, const AudioObjectPropertyAddress *addrs, void *data)
++static SDL_bool device_is_dead(AudioDeviceID devid)
+ {
+-    SDL_AudioDevice *this = (SDL_AudioDevice *)data;
+-    SDL_bool dead = SDL_FALSE;
+     UInt32 isAlive = 1;
+     UInt32 size = sizeof(isAlive);
+-    OSStatus error;
+-
+-    if (!SDL_AtomicGet(&this->enabled)) {
+-        return 0; /* already known to be dead. */
+-    }
+-
+-    error = AudioObjectGetPropertyData(this->hidden->deviceID, &alive_address,
+-                                       0, NULL, &size, &isAlive);
++    const OSStatus result = AudioObjectGetPropertyData(devid, &alive_address, 0, NULL, &size, &isAlive);
+ 
+-    if (error == kAudioHardwareBadDeviceError) {
+-        dead = SDL_TRUE; /* device was unplugged. */
+-    } else if ((error == kAudioHardwareNoError) && (!isAlive)) {
+-        dead = SDL_TRUE; /* device died in some other way. */
+-    }
++    return (result == kAudioHardwareBadDeviceError || (result == noErr && !isAlive)) ? SDL_TRUE : SDL_FALSE;
++}
+ 
+-    if (dead) {
++static OSStatus device_unplugged(AudioObjectID devid, UInt32 num_addr, const AudioObjectPropertyAddress *addrs, void *data)
++{
++    SDL_AudioDevice *this = (SDL_AudioDevice *)data;
++    if (SDL_AtomicGet(&this->enabled) && device_is_dead(this->hidden->deviceID)) {
+         SDL_OpenedAudioDeviceDisconnected(this);
+     }
+-
+-    return 0;
++    return noErr;
+ }
+ 
+-/* macOS calls this when the default device changed (if we have a default device open). */
++/* Property callbacks can arrive after listener removal. Only touch process-lifetime storage. */
+ static OSStatus default_device_changed(AudioObjectID inObjectID, UInt32 inNumberAddresses, const AudioObjectPropertyAddress *inAddresses, void *inUserData)
+ {
+-    SDL_AudioDevice *this = (SDL_AudioDevice *)inUserData;
+-#if DEBUG_COREAUDIO
+-    printf("COREAUDIO: default device changed for SDL audio device %p!\n", this);
+-#endif
+-
+-    /* due to a bug (?) in CoreAudio, this seems able to fire for a device pointer that's already closed, so check our list to make sure
+-       the pointer is still valid before touching it. https://github.com/libsdl-org/SDL/issues/10432 */
+-    if (open_devices) {
+-        int i;
+-        for (i = 0; i < num_open_devices; i++) {
+-            SDL_AudioDevice *device = open_devices[i];
+-            if (device == this) {
+-                if (this->hidden) {
+-                    SDL_AtomicSet(&this->hidden->device_change_flag, 1); /* let the audioqueue thread pick up on this when safe to do so. */
+-                }
+-                return noErr;
+-            }
+-        }
+-    }
++    SDL_AtomicAdd((SDL_atomic_t *)inUserData, 1);
+     return noErr;
+ }
+ #endif
+ 
+ static void COREAUDIO_CloseDevice(_THIS)
+ {
++#ifndef MACOSX_COREAUDIO
+     const SDL_bool iscapture = this->iscapture;
+     int i;
++#endif
+ 
+ /* !!! FIXME: what does iOS do when a bluetooth audio device vanishes? Headphones unplugged? */
+ /* !!! FIXME: (we only do a "default" device on iOS right now...can we do more?) */
+@@ -709,27 +690,38 @@ static void COREAUDIO_CloseDevice(_THIS)
+     /* if callback fires again, feed silence; don't call into the app. */
+     SDL_AtomicSet(&this->paused, 1);
+ 
++#ifdef MACOSX_COREAUDIO
++    if (this->hidden->queue_lock) {
++        SDL_LockMutex(this->hidden->queue_lock);
++    }
++#endif
+     /* dispose of the audio queue before waiting on the thread, or it might stall for a long time! */
+     if (this->hidden->audioQueue) {
+         AudioQueueFlush(this->hidden->audioQueue);
+         AudioQueueStop(this->hidden->audioQueue, 0);
+         AudioQueueDispose(this->hidden->audioQueue, 0);
+     }
++#ifdef MACOSX_COREAUDIO
++    if (this->hidden->queue_lock) {
++        SDL_UnlockMutex(this->hidden->queue_lock);
++    }
++#endif
+ 
+     if (this->hidden->thread) {
+         SDL_assert(SDL_AtomicGet(&this->shutdown) != 0); /* should have been set by SDL_audio.c */
+         SDL_WaitThread(this->hidden->thread, NULL);
+     }
+ 
++#ifdef MACOSX_COREAUDIO
++    SDL_DestroyMutex(this->hidden->queue_lock);
++#else
+     if (iscapture) {
+         open_capture_devices--;
+     } else {
+         open_playback_devices--;
+     }
+ 
+-#ifndef MACOSX_COREAUDIO
+     update_audio_session(this, SDL_FALSE, SDL_TRUE);
+-#endif
+ 
+     for (i = 0; i < num_open_devices; ++i) {
+         if (open_devices[i] == this) {
+@@ -744,6 +736,7 @@ static void COREAUDIO_CloseDevice(_THIS)
+         SDL_free(open_devices);
+         open_devices = NULL;
+     }
++#endif
+ 
+     if (this->hidden->ready_semaphore) {
+         SDL_DestroySemaphore(this->hidden->ready_semaphore);
+@@ -757,7 +750,7 @@ static void COREAUDIO_CloseDevice(_THIS)
+ }
+ 
+ #ifdef MACOSX_COREAUDIO
+-static int prepare_device(_THIS)
++static int prepare_device(_THIS, AudioDeviceID *deviceID)
+ {
+     void *handle = this->handle;
+     SDL_bool iscapture = this->iscapture;
+@@ -804,7 +797,7 @@ static int prepare_device(_THIS)
+         return 0;
+     }
+ 
+-    this->hidden->deviceID = devid;
++    *deviceID = devid;
+     return 1;
+ }
+ 
+@@ -826,6 +819,47 @@ static int assign_device_to_audioqueue(_THIS)
+     CHECK_RESULT("AudioQueueSetProperty (kAudioQueueProperty_CurrentDevice)");
+     return 1;
+ }
++
++static SDL_bool audioqueue_has_stopped(_THIS)
++{
++    UInt32 running;
++    UInt32 size = sizeof(running);
++    const OSStatus result = AudioQueueGetProperty(this->hidden->audioQueue, kAudioQueueProperty_IsRunning, &running, &size);
++    return (result == noErr && !running) ? SDL_TRUE : SDL_FALSE;
++}
++
++/* Runs on the AudioQueue thread with the queue protected against native disposal. */
++static SDL_bool update_default_device(_THIS)
++{
++    AudioDeviceID deviceID;
++    int i;
++
++    if (!prepare_device(this, &deviceID)) {
++        return (audioqueue_has_stopped(this) || device_is_dead(this->hidden->deviceID)) ? SDL_FALSE : SDL_TRUE;
++    }
++    if (deviceID == this->hidden->deviceID) {
++        return SDL_TRUE;
++    }
++    if (AudioQueueStop(this->hidden->audioQueue, 1) != noErr) {
++        return (audioqueue_has_stopped(this) || device_is_dead(this->hidden->deviceID)) ? SDL_FALSE : SDL_TRUE;
++    }
++    this->hidden->deviceID = deviceID;
++    if (!assign_device_to_audioqueue(this)) {
++        return SDL_FALSE;
++    }
++    for (i = 0; i < this->hidden->numAudioBuffers; i++) {
++        AudioQueueBufferRef buffer = this->hidden->audioBuffer[i];
++        SDL_memset(buffer->mAudioData, this->spec.silence, buffer->mAudioDataBytesCapacity);
++        buffer->mAudioDataByteSize = buffer->mAudioDataBytesCapacity;
++        if (AudioQueueEnqueueBuffer(this->hidden->audioQueue, buffer, 0, NULL) != noErr) {
++            return SDL_FALSE;
++        }
++    }
++    if (AudioQueueStart(this->hidden->audioQueue, NULL) != noErr) {
++        return SDL_FALSE;
++    }
++    return SDL_TRUE;
++}
+ #endif
+ 
+ static int prepare_audioqueue(_THIS)
+@@ -977,19 +1011,6 @@ static int audioqueue_thread(void *arg)
+     SDL_AudioDevice *this = (SDL_AudioDevice *)arg;
+     int rc;
+ 
+-#ifdef MACOSX_COREAUDIO
+-    const AudioObjectPropertyAddress default_device_address = {
+-        this->iscapture ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice,
+-        kAudioObjectPropertyScopeGlobal,
+-        kAudioObjectPropertyElementMain
+-    };
+-
+-    if (this->handle == NULL) { /* opened the default device? Register to know if the user picks a new default. */
+-        /* we don't care if this fails; we just won't change to new default devices, but we still otherwise function in this case. */
+-        AudioObjectAddPropertyListener(kAudioObjectSystemObject, &default_device_address, default_device_changed, this);
+-    }
+-#endif
+-
+     rc = prepare_audioqueue(this);
+     if (!rc) {
+         this->hidden->thread_error = SDL_strdup(SDL_GetError());
+@@ -1006,28 +1027,19 @@ static int audioqueue_thread(void *arg)
+         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.10, 1);
+ 
+ #ifdef MACOSX_COREAUDIO
+-        if ((this->handle == NULL) && SDL_AtomicGet(&this->hidden->device_change_flag)) {
+-            const AudioDeviceID prev_devid = this->hidden->deviceID;
+-            SDL_AtomicSet(&this->hidden->device_change_flag, 0);
+-
+-#if DEBUG_COREAUDIO
+-            printf("COREAUDIO: audioqueue_thread is trying to switch to new default device!\n");
+-#endif
+-
+-            /* if any of this fails, there's not much to do but wait to see if the user gives up
+-               and quits (flagging the audioqueue for shutdown), or toggles to some other system
+-               output device (in which case we'll try again). */
+-            if (prepare_device(this) && (prev_devid != this->hidden->deviceID)) {
+-                AudioQueueStop(this->hidden->audioQueue, 1);
+-                if (assign_device_to_audioqueue(this)) {
+-                    int i;
+-                    for (i = 0; i < this->hidden->numAudioBuffers; i++) {
+-                        SDL_memset(this->hidden->audioBuffer[i]->mAudioData, this->spec.silence, this->hidden->audioBuffer[i]->mAudioDataBytesCapacity);
+-                        /* !!! FIXME: should we use AudioQueueEnqueueBufferWithParameters and specify all frames be "trimmed" so these are immediately ready to refill with SDL callback data? */
+-                        AudioQueueEnqueueBuffer(this->hidden->audioQueue, this->hidden->audioBuffer[i], 0, NULL);
+-                    }
+-                    AudioQueueStart(this->hidden->audioQueue, NULL);
++        if (this->handle == NULL) {
++            const int generation = SDL_AtomicGet(&default_device_generations[this->iscapture ? 1 : 0]);
++            if (generation != this->hidden->default_device_generation) {
++                this->hidden->default_device_generation = generation;
++                SDL_LockMutex(this->hidden->queue_lock);
++                if (!SDL_AtomicGet(&this->shutdown) && SDL_AtomicGet(&this->enabled) &&
++                    !update_default_device(this) && !this->iscapture) {
++                    /* SDL_GetAudioDeviceStatus now reports STOPPED. Keep closing on the
++                       application thread and leave physical device events to CoreAudio.
++                       The SDL mixer lock can already be tearing down here. */
++                    SDL_AtomicSet(&this->enabled, 0);
+                 }
++                SDL_UnlockMutex(this->hidden->queue_lock);
+             }
+         }
+ #endif
+@@ -1038,13 +1050,6 @@ static int audioqueue_thread(void *arg)
+         CFRunLoopRunInMode(kCFRunLoopDefaultMode, secs, 0);
+     }
+ 
+-#ifdef MACOSX_COREAUDIO
+-    if (this->handle == NULL) {
+-        /* we don't care if this fails; we just won't change to new default devices, but we still otherwise function in this case. */
+-        AudioObjectRemovePropertyListener(kAudioObjectSystemObject, &default_device_address, default_device_changed, this);
+-    }
+-#endif
+-
+     return 0;
+ }
+ 
+@@ -1052,8 +1057,10 @@ static int COREAUDIO_OpenDevice(_THIS, const char *devname)
+ {
+     AudioStreamBasicDescription *strdesc;
+     SDL_AudioFormat test_format;
+-    SDL_bool iscapture = this->iscapture;
++    const SDL_bool iscapture = this->iscapture;
++#ifndef MACOSX_COREAUDIO
+     SDL_AudioDevice **new_open_devices;
++#endif
+ 
+     /* Initialize all variables that we clean on shutdown */
+     this->hidden = (struct SDL_PrivateAudioData *)SDL_malloc(sizeof(*this->hidden));
+@@ -1064,6 +1071,7 @@ static int COREAUDIO_OpenDevice(_THIS, const char *devname)
+ 
+     strdesc = &this->hidden->strdesc;
+ 
++#ifndef MACOSX_COREAUDIO
+     if (iscapture) {
+         open_capture_devices++;
+     } else {
+@@ -1076,7 +1084,6 @@ static int COREAUDIO_OpenDevice(_THIS, const char *devname)
+         open_devices[num_open_devices++] = this;
+     }
+ 
+-#ifndef MACOSX_COREAUDIO
+     if (!update_audio_session(this, SDL_TRUE, SDL_TRUE)) {
+         return -1;
+     }
+@@ -1146,7 +1153,14 @@ static int COREAUDIO_OpenDevice(_THIS, const char *devname)
+     strdesc->mBytesPerPacket = strdesc->mBytesPerFrame * strdesc->mFramesPerPacket;
+ 
+ #ifdef MACOSX_COREAUDIO
+-    if (!prepare_device(this)) {
++    if (this->handle == NULL) {
++        this->hidden->queue_lock = SDL_CreateMutex();
++        if (!this->hidden->queue_lock) {
++            return -1;
++        }
++        this->hidden->default_device_generation = SDL_AtomicGet(&default_device_generations[iscapture ? 1 : 0]);
++    }
++    if (!prepare_device(this, &this->hidden->deviceID)) {
+         return -1;
+     }
+ #endif
+@@ -1312,6 +1326,14 @@ static int COREAUDIO_GetDefaultAudioInfo(char **name, SDL_AudioSpec *spec, int i
+ static void COREAUDIO_Deinitialize(void)
+ {
+ #ifdef MACOSX_COREAUDIO
++    size_t i;
++    for (i = 0; i < SDL_arraysize(default_device_addresses); i++) {
++        if (default_device_listeners[i]) {
++            AudioObjectRemovePropertyListener(kAudioObjectSystemObject, &default_device_addresses[i],
++                                              default_device_changed, &default_device_generations[i]);
++            default_device_listeners[i] = SDL_FALSE;
++        }
++    }
+     AudioObjectRemovePropertyListener(kAudioObjectSystemObject, &devlist_address, device_list_changed, NULL);
+     free_audio_device_list(&capture_devs);
+     free_audio_device_list(&output_devs);
+@@ -1320,6 +1342,10 @@ static void COREAUDIO_Deinitialize(void)
+ 
+ static SDL_bool COREAUDIO_Init(SDL_AudioDriverImpl *impl)
+ {
++#ifdef MACOSX_COREAUDIO
++    size_t i;
++#endif
++
+     /* Set the function pointers */
+     impl->OpenDevice = COREAUDIO_OpenDevice;
+     impl->CloseDevice = COREAUDIO_CloseDevice;
+@@ -1329,6 +1355,11 @@ static SDL_bool COREAUDIO_Init(SDL_AudioDriverImpl *impl)
+ #ifdef MACOSX_COREAUDIO
+     impl->DetectDevices = COREAUDIO_DetectDevices;
+     AudioObjectAddPropertyListener(kAudioObjectSystemObject, &devlist_address, device_list_changed, NULL);
++    for (i = 0; i < SDL_arraysize(default_device_addresses); i++) {
++        default_device_listeners[i] =
++            AudioObjectAddPropertyListener(kAudioObjectSystemObject, &default_device_addresses[i],
++                                           default_device_changed, &default_device_generations[i]) == noErr ? SDL_TRUE : SDL_FALSE;
++    }
+ #else
+     impl->OnlyHasDefaultOutputDevice = SDL_TRUE;
+     impl->OnlyHasDefaultCaptureDevice = SDL_TRUE;
+diff --git a/src/audio/coreaudio/SDL_coreaudio.h b/src/audio/coreaudio/SDL_coreaudio.h
+index 68dde7e..92c30dc 100644
+--- a/src/audio/coreaudio/SDL_coreaudio.h
++++ b/src/audio/coreaudio/SDL_coreaudio.h
+@@ -65,6 +65,7 @@ struct SDL_PrivateAudioData
+ #ifdef MACOSX_COREAUDIO
+     AudioDeviceID deviceID;
+     int default_device_generation;
++    int queued_output_buffers; /* Default playback only, accessed by its AudioQueue run loop. */
+     SDL_mutex *queue_lock;
+ #else
+     SDL_bool interrupted;
+diff --git a/src/audio/coreaudio/SDL_coreaudio.m b/src/audio/coreaudio/SDL_coreaudio.m
+index 863fb8c..6a26f68 100644
+--- a/src/audio/coreaudio/SDL_coreaudio.m
++++ b/src/audio/coreaudio/SDL_coreaudio.m
+@@ -523,6 +523,7 @@ static BOOL update_audio_session(_THIS, SDL_bool open, SDL_bool allow_playandrec
+ static void outputCallback(void *inUserData, AudioQueueRef inAQ, AudioQueueBufferRef inBuffer)
+ {
+     SDL_AudioDevice *this = (SDL_AudioDevice *)inUserData;
++    OSStatus result;
+ 
+     /* This flag is set before this->mixer_lock is destroyed during
+        shutdown, so check it before grabbing the mutex, and then check it
+@@ -595,7 +596,16 @@ static void outputCallback(void *inUserData, AudioQueueRef inAQ, AudioQueueBuffe
+         }
+     }
+ 
+-    AudioQueueEnqueueBuffer(this->hidden->audioQueue, inBuffer, 0, NULL);
++    result = AudioQueueEnqueueBuffer(this->hidden->audioQueue, inBuffer, 0, NULL);
++#ifdef MACOSX_COREAUDIO
++    /* The callback gets one completed buffer. A successful refill keeps the count
++       unchanged, while a failed refill loses that buffer until the next restart. */
++    if (result != noErr && this->handle == NULL && this->hidden->queued_output_buffers > 0) {
++        --this->hidden->queued_output_buffers;
++    }
++#else
++    (void)result;
++#endif
+ 
+     inBuffer->mAudioDataByteSize = inBuffer->mAudioDataBytesCapacity;
+ 
+@@ -837,12 +847,14 @@ static SDL_bool update_default_device(_THIS)
+     if (!prepare_device(this, &deviceID)) {
+         return (audioqueue_has_stopped(this) || device_is_dead(this->hidden->deviceID)) ? SDL_FALSE : SDL_TRUE;
+     }
+-    if (deviceID == this->hidden->deviceID) {
++    if (deviceID == this->hidden->deviceID &&
++        (this->iscapture || this->hidden->queued_output_buffers > 0)) {
+         return SDL_TRUE;
+     }
+     if (AudioQueueStop(this->hidden->audioQueue, 1) != noErr) {
+         return (audioqueue_has_stopped(this) || device_is_dead(this->hidden->deviceID)) ? SDL_FALSE : SDL_TRUE;
+     }
++    this->hidden->queued_output_buffers = 0;
+     this->hidden->deviceID = deviceID;
+     if (!assign_device_to_audioqueue(this)) {
+         return SDL_FALSE;
+@@ -855,10 +867,10 @@ static SDL_bool update_default_device(_THIS)
+             return SDL_FALSE;
+         }
+     }
+-    if (AudioQueueStart(this->hidden->audioQueue, NULL) != noErr) {
+-        return SDL_FALSE;
++    if (!this->iscapture) {
++        this->hidden->queued_output_buffers = this->hidden->numAudioBuffers;
+     }
+-    return SDL_TRUE;
++    return AudioQueueStart(this->hidden->audioQueue, NULL) == noErr ? SDL_TRUE : SDL_FALSE;
+ }
+ #endif
+ 
+@@ -999,6 +1011,12 @@ static int prepare_audioqueue(_THIS)
+         CHECK_RESULT("AudioQueueEnqueueBuffer");
+     }
+ 
++#ifdef MACOSX_COREAUDIO
++    if (this->handle == NULL && !iscapture) {
++        this->hidden->queued_output_buffers = numAudioBuffers;
++    }
++#endif
++
+     result = AudioQueueStart(this->hidden->audioQueue, NULL);
+     CHECK_RESULT("AudioQueueStart");
+ 
+@@ -1027,20 +1045,24 @@ static int audioqueue_thread(void *arg)
+         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.10, 1);
+ 
+ #ifdef MACOSX_COREAUDIO
+-        if (this->handle == NULL) {
+-            const int generation = SDL_AtomicGet(&default_device_generations[this->iscapture ? 1 : 0]);
++        if (this->handle == NULL && SDL_AtomicGet(&this->enabled)) {
++            SDL_atomic_t *generation_source = &default_device_generations[this->iscapture ? 1 : 0];
++            const int generation = SDL_AtomicGet(generation_source);
+             if (generation != this->hidden->default_device_generation) {
+                 this->hidden->default_device_generation = generation;
+                 SDL_LockMutex(this->hidden->queue_lock);
+-                if (!SDL_AtomicGet(&this->shutdown) && SDL_AtomicGet(&this->enabled) &&
+-                    !update_default_device(this) && !this->iscapture) {
+-                    /* SDL_GetAudioDeviceStatus now reports STOPPED. Keep closing on the
+-                       application thread and leave physical device events to CoreAudio.
+-                       The SDL mixer lock can already be tearing down here. */
+-                    SDL_AtomicSet(&this->enabled, 0);
++                if (!SDL_AtomicGet(&this->shutdown) && !update_default_device(this) && !this->iscapture) {
++                    this->hidden->queued_output_buffers = 0;
+                 }
+                 SDL_UnlockMutex(this->hidden->queue_lock);
+             }
++            if (!this->iscapture && this->hidden->queued_output_buffers == 0 &&
++                generation == SDL_AtomicGet(generation_source)) {
++                /* A pending route change can restart an exhausted queue. With no
++                   replacement pending, report STOPPED and let the application
++                   close the device. The mixer lock may already be tearing down. */
++                SDL_AtomicSet(&this->enabled, 0);
++            }
+         }
+ #endif
+     }

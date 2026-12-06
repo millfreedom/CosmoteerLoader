@@ -1,0 +1,8 @@
+<Project>
+  <!-- The SDK can clear RuntimeIdentifier when building a project reference. -->
+  <ItemGroup Condition="'$(CosmoteerExplicitRuntimeIdentifier)' != '' and '$(CosmoteerExplicitRuntimeIdentifier)' != '$(Platform)'">
+    <ProjectReference Update="@(ProjectReference)">
+      <AdditionalProperties>%(ProjectReference.AdditionalProperties);CosmoteerTargetRid=$(CosmoteerTargetRid)</AdditionalProperties>
+    </ProjectReference>
+  </ItemGroup>
+</Project>

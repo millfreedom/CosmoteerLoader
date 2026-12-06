@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationName>CosmoteerLoader</ApplicationName>
+    <SelfContained Condition="'$(SelfContained)' == '' and ('$(RuntimeIdentifier)' == 'osx-x64' or '$(RuntimeIdentifier)' == 'osx-arm64')">true</SelfContained>
+    <NativeMacOSRid Condition="'$(RuntimeIdentifier)' == 'osx-x64' or '$(RuntimeIdentifier)' == 'osx-arm64'">$(RuntimeIdentifier)</NativeMacOSRid>
+    <NativeMacOSRid Condition="'$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">osx-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</NativeMacOSRid>
+    <!-- ManagedGameHost runs with the launcher runtime on all platforms. -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ManagedGameHost/ManagedGameHost.csproj" GlobalPropertiesToRemove="SelfContained" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+  </ItemGroup>
+
+  <Target Name="BuildNativeMacOSSupport" AfterTargets="Build"
+          Condition="'$(DesignTimeBuild)' != 'true' and '$(NativeMacOSRid)' != ''">
+    <PropertyGroup>
+      <NativeSupportManagedHost Condition="'$(COSMOTEER_PATCH_HOST)' == ''">$(TargetDir)ManagedGameHost.dll</NativeSupportManagedHost>
+      <NativeSupportManagedHost Condition="'$(COSMOTEER_PATCH_HOST)' != ''">$(COSMOTEER_PATCH_HOST)</NativeSupportManagedHost>
+    </PropertyGroup>
+    <MSBuild Projects="$(MSBuildProjectDirectory)/../NativeSupport/NativeSupport.proj" Targets="Build"
+             Properties="NativeSupportRid=$(NativeMacOSRid);NativeSupportManagedHost=$(NativeSupportManagedHost)">
+      <Output TaskParameter="TargetOutputs" ItemName="MacOSGameBundle" />
+    </MSBuild>
+    <RemoveDir Directories="$(TargetDir)NativeSupport/macos/Cosmoteer.app" />
+    <Exec Command="ditto &quot;@(MacOSGameBundle)&quot; &quot;$(TargetDir)NativeSupport/macos/Cosmoteer.app&quot;" />
+  </Target>
+
+  <Target Name="CreateMacAppBundle" AfterTargets="Publish" DependsOnTargets="BuildNativeMacOSSupport"
+          Condition="$([MSBuild]::IsOSPlatform('OSX')) and ('$(RuntimeIdentifier)' == 'osx-x64' or '$(RuntimeIdentifier)' == 'osx-arm64')">
+    <PropertyGroup>
+      <MacAppBundleName>CosmoteerLoader.app</MacAppBundleName>
+      <MacAppStagingDir>$(PublishDir).macos-app-staging/</MacAppStagingDir>
+      <MacAppContentsDir>$(MacAppStagingDir)$(MacAppBundleName)/Contents/</MacAppContentsDir>
+      <MacAppArchitecture Condition="'$(RuntimeIdentifier)' == 'osx-x64'">x86_64</MacAppArchitecture>
+      <MacAppArchitecture Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">arm64</MacAppArchitecture>
+    </PropertyGroup>
+
+    <RemoveDir Directories="$(MacAppStagingDir)" />
+    <Copy SourceFiles="@(ResolvedFileToPublish->'$(PublishDir)%(RelativePath)')"
+          DestinationFiles="@(ResolvedFileToPublish->'$(MacAppContentsDir)MacOS/%(RelativePath)')" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/../Packaging/CosmoteerLoader.Info.plist"
+          DestinationFiles="$(MacAppContentsDir)Info.plist" />
+    <Exec WorkingDirectory="$(MacAppContentsDir)"
+          Command="/usr/libexec/PlistBuddy -c &quot;Add :CFBundleShortVersionString string $(VersionPrefix)&quot; -c &quot;Add :CFBundleVersion string $(VersionPrefix)&quot; Info.plist" />
+    <Exec Command="ditto &quot;@(MacOSGameBundle)&quot; &quot;$(MacAppContentsDir)Helpers/Cosmoteer.app&quot;" />
+    <Exec WorkingDirectory="$(MacAppContentsDir)MacOS"
+          Command="lipo ./CosmoteerLoader -verify_arch $(MacAppArchitecture)" />
+    <Exec WorkingDirectory="$(MacAppContentsDir)MacOS"
+          Command="lipo ./libAvaloniaNative.dylib -verify_arch $(MacAppArchitecture)" />
+    <Exec WorkingDirectory="$(MacAppStagingDir)" Command="codesign --force --deep --sign - $(MacAppBundleName)" />
+    <Exec WorkingDirectory="$(MacAppStagingDir)" Command="codesign --verify --deep --strict $(MacAppBundleName)" />
+
+    <RemoveDir Directories="$(PublishDir)$(MacAppBundleName)" />
+    <Exec WorkingDirectory="$(PublishDir)" Command="mv .macos-app-staging/$(MacAppBundleName) $(MacAppBundleName)" />
+    <RemoveDir Directories="$(MacAppStagingDir)" />
+    <Message Importance="high" Text="macOS app bundle: $(PublishDir)$(MacAppBundleName)" />
+  </Target>
+</Project>
