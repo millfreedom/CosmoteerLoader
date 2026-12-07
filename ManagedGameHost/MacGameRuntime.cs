@@ -1,9 +1,8 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
-using System.Text;
+using Mono.Cecil;
 
 namespace ManagedGameHost;
 
@@ -13,27 +12,32 @@ internal sealed class MacGameRuntime
     private const string CoreFile = "HalflingCore.dll";
     private const string GameHash = "f9451fbed4a11396c816d3f44ebdd836e48bce68ba6aeae28c3e534e037207d4";
     private const string CoreHash = "80213c7c8182ce63b9075a48dfd80a7614b1fa2ab3bcd16a69d5363cf9a4b391";
-    private const string GameSymbolsHash = "948444436436dce3f030c3c088d553aca182002202067e4b3c5d1c544f28a898";
-    private const string CoreSymbolsHash = "a129d6da819a57ca710ae7eae3e7cbef411ed4be3a8c97a6cdac84850e113d5c";
     private const string PlatformFile = "HalflingPlatform.dll";
-    private const string CacheSealFile = "assembly-digests";
 
-    private sealed record PatchInput(string FileName, string OriginalPath, string OriginalHash, string PatchPath, string PatchHash);
+    // Harmony resolves the original IL operands before a transpiler replaces Windows-only calls.
+    private static readonly HashSet<string> StockMetadataDependencies = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Accessibility", "Microsoft.Win32.SystemEvents", "NAudio.WinMM", "SixLabors.ImageSharp",
+        "System.Drawing.Common", "System.Private.Windows.Core", "System.Private.Windows.GdiPlus",
+        "System.Windows.Forms", "System.Windows.Forms.Primitives"
+    };
 
-    private readonly string cacheDirectory;
+    private readonly string gameBin;
     private readonly AssemblyDependencyResolver dependencies;
+    private Assembly? gameAssembly;
+    private Assembly? coreAssembly;
 
-    private MacGameRuntime(string supportDirectory, string resourceDirectory, string cacheDirectory)
+    private MacGameRuntime(string supportDirectory, string resourceDirectory, string gameBin)
     {
         SupportDirectory = supportDirectory;
         ResourceDirectory = resourceDirectory;
-        this.cacheDirectory = cacheDirectory;
+        this.gameBin = gameBin;
         dependencies = new AssemblyDependencyResolver(Path.Combine(supportDirectory, PlatformFile));
     }
 
     public string SupportDirectory { get; }
     public string ResourceDirectory { get; }
-    public string GameAssemblyPath => Path.Combine(cacheDirectory, GameFile);
+    public string GameAssemblyPath => Path.Combine(gameBin, GameFile);
 
     public static MacGameRuntime Prepare(string supportDirectory)
     {
@@ -48,54 +52,47 @@ internal sealed class MacGameRuntime
 
         RequireFile(Path.Combine(support, PlatformFile));
         RequireFile(Path.Combine(support, "HalflingPlatform.deps.json"));
-        PatchInput[] inputs = [GetInput(bin, support, GameFile, GameHash), GetInput(bin, support, CoreFile, CoreHash)];
-        string cache = PrepareCache(inputs);
-        return new MacGameRuntime(support, resources, cache);
+        VerifyStockBin(bin);
+        return new MacGameRuntime(support, resources, bin);
     }
 
-    public static void PrepareCoreReference(string original, string patch, string output)
-    {
-        original = RequireFile(Path.GetFullPath(original));
-        patch = RequireFile(Path.GetFullPath(patch));
-        output = Path.GetFullPath(output);
-        if (output.Equals(original, StringComparison.OrdinalIgnoreCase) || output.Equals(patch, StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("The macOS reference output must be separate from its inputs.", nameof(output));
-
-        VerifyOriginal(original, CoreHash);
-        string outputDirectory = Path.GetDirectoryName(output)!;
-        Directory.CreateDirectory(outputDirectory);
-        string staging = Path.Combine(outputDirectory, $".{Guid.NewGuid():N}.dll");
-        try
-        {
-            MacGameAssemblyRewriter.Rewrite(original, staging, patch);
-            VerifyOriginal(original, CoreHash);
-            File.Move(staging, output, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(staging);
-        }
-    }
-
-    public static void VerifyStockBin(string directory, bool requireSymbols)
+    public static void VerifyStockBin(string directory)
     {
         string bin = RequireDirectory(directory, "COSMOTEER_GAME_BIN");
         VerifyOriginal(RequireFile(Path.Combine(bin, GameFile)), GameHash);
         VerifyOriginal(RequireFile(Path.Combine(bin, CoreFile)), CoreHash);
-        if (requireSymbols)
-        {
-            VerifyOriginal(RequireFile(Path.Combine(bin, "Cosmoteer.pdb")), GameSymbolsHash);
-            VerifyOriginal(RequireFile(Path.Combine(bin, "HalflingCore.pdb")), CoreSymbolsHash);
-        }
     }
 
-    public string? ResolveAssembly(AssemblyName name)
+    public Assembly? ResolveAssembly(AssemblyLoadContext context, AssemblyName name)
     {
         if (string.Equals(name.Name, "Cosmoteer", StringComparison.OrdinalIgnoreCase))
-            return GameAssemblyPath;
+            return gameAssembly;
         if (string.Equals(name.Name, "HalflingCore", StringComparison.OrdinalIgnoreCase))
-            return Path.Combine(cacheDirectory, CoreFile);
-        return dependencies.ResolveAssemblyToPath(name);
+            return coreAssembly;
+        if (ResolveDependency(name) is not { } path)
+            return null;
+        return RuntimeInformation.ProcessArchitecture == Architecture.Arm64 &&
+            string.Equals(Path.GetDirectoryName(path), gameBin, StringComparison.Ordinal) &&
+            !string.Equals(name.Name, "Accessibility", StringComparison.OrdinalIgnoreCase)
+            ? LoadIlImage(context, path)
+            : LoadExactAssembly(context, path);
+    }
+
+    public bool HasAssembly(AssemblyName name) =>
+        string.Equals(name.Name, "Cosmoteer", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name.Name, "HalflingCore", StringComparison.OrdinalIgnoreCase)
+        || ResolveDependency(name) is not null;
+
+    private string? ResolveDependency(AssemblyName name)
+    {
+        string? path = dependencies.ResolveAssemblyToPath(name);
+        if (path is not null)
+            return path;
+
+        if (name.Name is not { } simpleName || !StockMetadataDependencies.Contains(simpleName))
+            return null;
+        path = Path.Combine(gameBin, simpleName + ".dll");
+        return File.Exists(path) ? path : null;
     }
 
     public IntPtr LoadNativeLibrary(string name)
@@ -119,106 +116,81 @@ internal sealed class MacGameRuntime
 
     public Assembly LoadGame(AssemblyLoadContext context)
     {
-        LoadExactAssembly(context, Path.Combine(cacheDirectory, CoreFile));
-        return LoadExactAssembly(context, GameAssemblyPath);
+        string corePath = Path.Combine(gameBin, CoreFile);
+        switch (RuntimeInformation.ProcessArchitecture)
+        {
+            case Architecture.X64:
+                coreAssembly = LoadExactAssembly(context, corePath);
+                gameAssembly = LoadExactAssembly(context, GameAssemblyPath);
+                break;
+            case Architecture.Arm64:
+                coreAssembly = LoadIlImage(context, corePath, CoreHash);
+                gameAssembly = LoadIlImage(context, GameAssemblyPath, GameHash);
+                break;
+            default:
+                throw new PlatformNotSupportedException("The macOS game runtime supports x64 and ARM64.");
+        }
+        return gameAssembly;
     }
 
-    public void RegisterPlatform(AssemblyLoadContext context)
+    public void InstallPatches(AssemblyLoadContext context, Assembly game)
     {
         Assembly platform = LoadExactAssembly(context, Path.Combine(SupportDirectory, PlatformFile));
         Type bootstrap = platform.GetType("Halfling.Platforms.PlatformBootstrap", throwOnError: true)!;
-        MethodInfo register = bootstrap.GetMethod("Register", BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes)
-            ?? throw new MissingMethodException(bootstrap.FullName, "Register");
-        register.CreateDelegate<Action>()();
+        MethodInfo install = bootstrap.GetMethod("Install", BindingFlags.Public | BindingFlags.Static,
+            [typeof(Assembly), typeof(Assembly)])
+            ?? throw new MissingMethodException(bootstrap.FullName, "Install");
+        install.CreateDelegate<Action<Assembly, Assembly>>()(game, coreAssembly!);
+    }
+
+    private static Assembly LoadIlImage(AssemblyLoadContext context, string path, string? expectedHash = null)
+    {
+        // The Windows ReadyToRun container is x64. ARM64 JITs its managed code
+        // from an AnyCPU container kept entirely in memory.
+        byte[] bytes = File.ReadAllBytes(path);
+        if (expectedHash is not null)
+            VerifyHash(path, expectedHash, SHA256.HashData(bytes));
+        using var resolver = new DefaultAssemblyResolver();
+        foreach (string directory in resolver.GetSearchDirectories())
+            resolver.RemoveSearchDirectory(directory);
+        resolver.AddSearchDirectory(Path.GetDirectoryName(path)!);
+        resolver.AddSearchDirectory(RuntimeEnvironment.GetRuntimeDirectory());
+        using var original = new MemoryStream(bytes, writable: false);
+        using var assembly = AssemblyDefinition.ReadAssembly(original, new ReaderParameters { AssemblyResolver = resolver });
+        assembly.MainModule.Architecture = TargetArchitecture.I386;
+        assembly.MainModule.Attributes &= ~(ModuleAttributes.Required32Bit | ModuleAttributes.Preferred32Bit);
+        assembly.MainModule.Attributes |= ModuleAttributes.ILOnly;
+        using var image = new MemoryStream();
+        assembly.Write(image);
+        image.Position = 0;
+        return context.LoadFromStream(image);
     }
 
     private static Assembly LoadExactAssembly(AssemblyLoadContext context, string path)
     {
         Assembly assembly = context.LoadFromAssemblyPath(path);
-        if (assembly.Location != path && (!File.Exists(assembly.Location) || HashFile(assembly.Location) != HashFile(path)))
+        if (assembly.Location != path && (!File.Exists(assembly.Location) || !SameFileContents(assembly.Location, path)))
             throw new FileLoadException($"A conflicting assembly was loaded for {path} from {assembly.Location}.", path);
         return assembly;
     }
 
-    private static PatchInput GetInput(string bin, string support, string fileName, string originalHash)
-    {
-        string original = RequireFile(Path.Combine(bin, fileName));
-        VerifyOriginal(original, originalHash);
-        string patchName = Path.GetFileNameWithoutExtension(fileName) + ".patch.dll";
-        string patch = RequireFile(Path.Combine(support, "Patches", patchName));
-        return new PatchInput(fileName, original, originalHash, patch, HashFile(patch));
-    }
-
-    private static string PrepareCache(IReadOnlyList<PatchInput> inputs)
-    {
-        string architecture = RuntimeInformation.ProcessArchitecture switch
-        {
-            Architecture.X64 => "x64",
-            Architecture.Arm64 => "arm64",
-            _ => throw new PlatformNotSupportedException("The macOS game patches support x64 and ARM64.")
-        };
-        string fingerprint = string.Join('\n', inputs.SelectMany(input => new[] { input.OriginalHash, input.PatchHash })
-            .Prepend(typeof(MacGameAssemblyRewriter).Module.ModuleVersionId.ToString()));
-        string key = architecture + "-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)));
-        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            "Library", "Caches", "CosmoteerLoader", "PatchedAssemblies");
-        Directory.CreateDirectory(root);
-        string destination = Path.Combine(root, key);
-
-        using FileStream cacheLock = OpenCacheLock(destination + ".lock");
-        if (File.Exists(Path.Combine(destination, CacheSealFile)) && inputs.All(input => File.Exists(Path.Combine(destination, input.FileName)))
-            && File.ReadAllText(Path.Combine(destination, CacheSealFile)) == MeasureAssemblies(destination, inputs))
-            return destination;
-
-        string staging = Directory.CreateDirectory(Path.Combine(root, $".{Guid.NewGuid():N}")).FullName;
-        try
-        {
-            // Keep the original Bin as the metadata resolution scope for the rewriter.
-            foreach (PatchInput input in inputs)
-                MacGameAssemblyRewriter.Rewrite(input.OriginalPath, Path.Combine(staging, input.FileName), input.PatchPath);
-            // A Steam or launcher update during the rewrite invalidates the output before it can be published.
-            foreach (PatchInput input in inputs)
-            {
-                VerifyOriginal(input.OriginalPath, input.OriginalHash);
-                if (HashFile(input.PatchPath) != input.PatchHash)
-                    throw new IOException($"The macOS patch '{input.PatchPath}' changed while it was being prepared.");
-            }
-            File.WriteAllText(Path.Combine(staging, CacheSealFile), MeasureAssemblies(staging, inputs));
-            if (Directory.Exists(destination))
-                Directory.Delete(destination, recursive: true);
-            Directory.Move(staging, destination);
-            return destination;
-        }
-        finally
-        {
-            if (Directory.Exists(staging))
-                Directory.Delete(staging, recursive: true);
-        }
-    }
-
-    private static FileStream OpenCacheLock(string path)
-    {
-        var elapsed = Stopwatch.StartNew();
-        while (true)
-        {
-            try { return File.Open(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException) when (elapsed.Elapsed < TimeSpan.FromSeconds(30)) { Thread.Sleep(100); }
-        }
-    }
-
-    private static string MeasureAssemblies(string directory, IReadOnlyList<PatchInput> inputs) =>
-        string.Join('\n', inputs.Select(input => HashFile(Path.Combine(directory, input.FileName))));
-
     private static void VerifyOriginal(string path, string expected)
     {
-        if (HashFile(path) != expected)
-            throw new InvalidDataException($"{path} does not match the original Steam Cosmoteer 0.30.5a build supported by this macOS patch.");
+        using var stream = File.OpenRead(path);
+        VerifyHash(path, expected, SHA256.HashData(stream));
     }
 
-    private static string HashFile(string path)
+    private static void VerifyHash(string path, string expected, byte[] digest)
     {
-        using var stream = File.OpenRead(path);
-        return Convert.ToHexStringLower(SHA256.HashData(stream));
+        if (!Convert.ToHexStringLower(digest).Equals(expected, StringComparison.Ordinal))
+            throw new InvalidDataException($"{path} does not match the original Steam Cosmoteer 0.30.5a build supported by this macOS runtime.");
+    }
+
+    private static bool SameFileContents(string firstPath, string secondPath)
+    {
+        using var first = File.OpenRead(firstPath);
+        using var second = File.OpenRead(secondPath);
+        return SHA256.HashData(first).AsSpan().SequenceEqual(SHA256.HashData(second));
     }
 
     private static string RequireDirectory(string? directory, string variable)

@@ -45,45 +45,29 @@ stage=$(mktemp -d "$(dirname -- "$output")/.cosmoteer-native.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 payload="$stage/payload"
 
-patch_directory=${COSMOTEER_MAC_PATCHES:-}
 game_bin=${COSMOTEER_GAME_BIN:-}
-patch_host=${COSMOTEER_PATCH_HOST:-}
-if [[ $game_bin != /* || ! -f $game_bin/Cosmoteer.dll || ! -f $game_bin/HalflingCore.dll ]]; then
-    printf 'Set COSMOTEER_GAME_BIN to the absolute path to the original game Bin directory.\n' >&2
+if [[ $game_bin != /* || ! -f $game_bin/Cosmoteer.dll || ! -r $game_bin/Cosmoteer.dll ||
+      ! -f $game_bin/HalflingCore.dll || ! -r $game_bin/HalflingCore.dll ]]; then
+    printf 'Set COSMOTEER_GAME_BIN to the absolute path to the original Steam Cosmoteer 0.30.5a Bin directory.\n' >&2
     exit 2
 fi
-if [[ $patch_host != /* || ! -f $patch_host ]]; then
-    printf 'The macOS patch build needs the built ManagedGameHost.dll. Use BuildTools/build-macos.sh.\n' >&2
-    exit 2
-fi
-dotnet "$patch_host" --verify-macos-game-bin "$game_bin"
-if [[ -z $patch_directory ]]; then
-    patch_directory="$stage/patches"
-    bash "$source/Patching/prepare.sh" "$1" "$game_bin" "$patch_host" "$patch_directory"
-fi
-if [[ $patch_directory != /* || ! -f $patch_directory/Cosmoteer.patch.dll ||
-      ! -f $patch_directory/HalflingCore.patch.dll ]]; then
-    printf 'The macOS patch build needs both managed patch DLLs.\n' >&2
-    exit 2
-fi
-
-mkdir "$stage/reference"
-core_reference="$stage/reference/HalflingCore.dll"
-dotnet "$patch_host" --prepare-macos-core-reference "$game_bin/HalflingCore.dll" \
-    "$patch_directory/HalflingCore.patch.dll" "$core_reference"
 
 dotnet publish "$source/Source/HalflingPlatform/HalflingPlatform.csproj" -c Release -r "$rid" -p:Platform="$rid" \
-    -p:CosmoteerPatchedCore="$core_reference" \
+    -p:CosmoteerGameBin="$game_bin" \
     --self-contained false -p:UseAppHost=false -p:PublishReadyToRun=false -p:PublishTrimmed=false \
     -p:PublishSingleFile=false --disable-build-servers -p:UseSharedCompilation=false -m:1 -o "$payload"
 
-if [[ ! -f $payload/HalflingPlatform.dll || ! -f $payload/HalflingPlatform.deps.json ||
-      -e $payload/Cosmoteer.dll || -e $payload/HalflingCore.dll ]]; then
-    printf 'Expected a macOS backend payload without game assemblies.\n' >&2
+for file in HalflingPlatform.dll HalflingPlatformMac.dll HalflingPlatform.deps.json; do
+    if [[ ! -s "$payload/$file" ]]; then
+        printf 'The macOS payload is missing %s.\n' "$file" >&2
+        exit 1
+    fi
+done
+unexpected=$(find "$payload" \( -iname Cosmoteer.dll -o -iname HalflingCore.dll -o -iname '*.patch.dll' -o -iname 0Harmony.dll \) -print)
+if [[ -n $unexpected ]]; then
+    printf 'Found unexpected assemblies in the macOS backend payload:\n%s\n' "$unexpected" >&2
     exit 1
 fi
-mkdir "$payload/Patches"
-cp "$patch_directory/"{Cosmoteer,HalflingCore}.patch.dll "$payload/Patches/"
 
 # TraceEvent includes these Windows P/Invoke libraries for AnyCPU references.
 for architecture in amd64 arm64 x86; do

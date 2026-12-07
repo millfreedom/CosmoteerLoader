@@ -2,20 +2,15 @@
   <PropertyGroup>
     <MacArchitecture Condition="'$(NativeSupportRid)' == 'osx-x64'">x64</MacArchitecture>
     <MacArchitecture Condition="'$(NativeSupportRid)' == 'osx-arm64'">arm64</MacArchitecture>
-    <MacBundle>$(MSBuildThisFileDirectory)macos/obj/patched-bundle/$(NativeSupportRid)/Cosmoteer.app</MacBundle>
+    <MacBundle>$(MSBuildThisFileDirectory)macos/obj/harmony-bundle/$(NativeSupportRid)/Cosmoteer.app</MacBundle>
     <MacBundleStamp>$(MacBundle).stamp</MacBundleStamp>
   </PropertyGroup>
   <ItemGroup>
     <MacSupportSource Include="$(MSBuildThisFileFullPath);macos/**/*"
                       Exclude="macos/**/bin/**;macos/**/obj/**;macos/**/.DS_Store" />
-    <MacSupportSource Include="$(COSMOTEER_GAME_BIN)/Cosmoteer.dll;$(COSMOTEER_GAME_BIN)/HalflingCore.dll;$(NativeSupportManagedHost)" />
-    <MacSupportSource Condition="'$(COSMOTEER_MAC_PATCHES)' == ''"
-                      Include="$(COSMOTEER_GAME_BIN)/Cosmoteer.pdb;$(COSMOTEER_GAME_BIN)/HalflingCore.pdb" />
-    <MacSupportSource Condition="'$(COSMOTEER_MAC_PATCHES)' != ''"
-                      Include="$(COSMOTEER_MAC_PATCHES)/Cosmoteer.patch.dll;$(COSMOTEER_MAC_PATCHES)/HalflingCore.patch.dll" />
+    <MacSupportSource Include="$(COSMOTEER_GAME_BIN)/Cosmoteer.dll;$(COSMOTEER_GAME_BIN)/HalflingCore.dll" />
     <MacSupportBundle Include="$(MacBundle)" />
     <MacSupportOutput Include="Info.plist;MacOS/LaunchCosmoteer;MacOS/HalflingPlatformMac.dll;MacOS/HalflingPlatform.dll;MacOS/HalflingPlatform.deps.json" />
-    <MacSupportOutput Include="MacOS/Patches/Cosmoteer.patch.dll;MacOS/Patches/HalflingCore.patch.dll" />
     <MacSupportOutput Include="MacOS/libSDL2.dylib;MacOS/libsteam_api.dylib;MacOS/libFreeImage.dylib;MacOS/libnvtt.dylib;MacOS/libspirv-cross-c-shared.dylib" />
     <MacSupportOutput Include="MacOS/Helpers/bin/dxc;MacOS/Helpers/lib/libdxcompiler.dylib" />
   </ItemGroup>
@@ -32,8 +27,7 @@
           Outputs="$(MacBundleStamp)" Returns="@(MacSupportBundle)">
     <Error Condition="'$(MacArchitecture)' == ''" Text="Choose a native support runtime of osx-x64 or osx-arm64." />
     <Error Condition="!$([MSBuild]::IsOSPlatform('OSX'))" Text="Build the macOS support bundle on macOS with Xcode command-line tools." />
-    <Exec Command="/bin/bash &quot;$(MSBuildThisFileDirectory)macos/build-bundle.sh&quot; $(MacArchitecture) &quot;$(MacBundle)&quot;"
-          EnvironmentVariables="COSMOTEER_PATCH_HOST=$(NativeSupportManagedHost)" />
+    <Exec Command="/bin/bash &quot;$(MSBuildThisFileDirectory)macos/build-bundle.sh&quot; $(MacArchitecture) &quot;$(MacBundle)&quot;" />
     <Touch Files="$(MacBundleStamp)" AlwaysCreate="true" />
   </Target>
 </Project>

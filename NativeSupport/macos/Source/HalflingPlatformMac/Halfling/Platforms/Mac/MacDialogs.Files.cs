@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace Halfling.Platforms.Mac;
 
-internal sealed partial class MacDialogs
+public sealed partial class MacDialogs
 {
 	private const int ModalOk = 1;
 	private const string FileTypeChanged = "halflingFileTypeChanged:";

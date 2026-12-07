@@ -228,6 +228,12 @@ static int runManagedHost(const char *executable, const char *hostDirectory, int
 int main(int argc, char **argv)
 {
     char *executable = executablePath();
+    if (setenv("DOTNET_ReadyToRun", "0", 1) != 0) {
+        fail("enable JIT compilation for the installed game assemblies");
+    }
+    if (setenv("COSMOTEER_LOADER_MAC_LAUNCHER", executable, 1) != 0) {
+        fail("set the game restart path");
+    }
     if (chdir(environmentPath("COSMOTEER_LOADER_GAME_RESOURCES", false)) != 0) {
         fail("open the game resources directory");
     }

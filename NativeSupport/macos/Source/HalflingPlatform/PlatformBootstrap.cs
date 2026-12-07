@@ -1,30 +1,27 @@
-﻿#nullable enable
+#nullable enable
 
-using System.Diagnostics;
+using System;
+using System.Reflection;
+using HarmonyLib;
 
 namespace Halfling.Platforms;
 
-public static partial class PlatformBootstrap
+public static class PlatformBootstrap
 {
-    public static void Register() => RegisterNativePlatform();
-
-    public static string? PrepareSteamApp(uint appId)
+    public static void Install(Assembly game, Assembly core)
     {
-        string? message = null;
-        PrepareNativeSteamApp(appId, ref message);
-        return message;
+        var harmony = new Harmony("CosmoteerLoader.MacOS");
+        try
+        {
+            MacCorePatches.Install(harmony, core);
+            MacGamePatches.Install(harmony, game, core);
+            MacFileDialogPatches.Install(harmony, game);
+            MacGameTexturePatches.Install(harmony, game);
+            MacWorkshopPatches.Install(harmony, game);
+        }
+        catch (Exception error)
+        {
+            throw new InvalidOperationException("Could not install the required macOS game hooks.", error);
+        }
     }
-
-    public static ProcessStartInfo CreateSteamClientStartInfo()
-    {
-        var start = new ProcessStartInfo("steam://open/main") { UseShellExecute = true };
-        ConfigureNativeSteamClientStart(ref start);
-        return start;
-    }
-
-    static partial void RegisterNativePlatform();
-
-    static partial void PrepareNativeSteamApp(uint appId, ref string? message);
-
-    static partial void ConfigureNativeSteamClientStart(ref ProcessStartInfo start);
 }

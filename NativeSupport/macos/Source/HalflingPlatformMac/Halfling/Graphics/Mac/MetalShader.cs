@@ -118,6 +118,8 @@ internal sealed class MetalShader : Shader
         }
     }
 
+    private static readonly List<ShaderConstant> NoConstants = [];
+
     private readonly MetalGraphicsManager _graphics;
     private readonly MetalShaderCompiler _compiler;
     private readonly HashSet<AbsolutePath> _watchedFiles = new();
@@ -129,7 +131,7 @@ internal sealed class MetalShader : Shader
     internal MetalGeometryProgram Geometry => _resources.Source.Geometry;
     internal nint VertexFunction => _resources?.VertexFunction ?? 0;
     internal nint FragmentFunction => _resources?.FragmentFunction ?? 0;
-    public override IReadOnlyList<ShaderConstant> Constants => _resources?.Constants ?? [];
+    public override IReadOnlyList<ShaderConstant> Constants => _resources?.Constants ?? NoConstants;
     public override string DebugName { get; set; }
 
     internal MetalShader(

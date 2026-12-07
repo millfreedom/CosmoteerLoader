@@ -286,7 +286,7 @@ internal sealed class SdlWindow : Window
 		set => ApplyDisplaySettings(_windowMode, value, _fullScreenMode, _vsync);
 	}
 
-	public override void ApplyDisplaySettings(WindowMode mode, int monitorIndex, ScreenMode fullScreenMode, VSyncMode vsync)
+	internal void ApplyDisplaySettings(WindowMode mode, int monitorIndex, ScreenMode fullScreenMode, VSyncMode vsync)
 	{
 		ValidateModes(mode, vsync, _antialiasMode);
 		monitorIndex = ResolveMonitorIndex(monitorIndex);
@@ -415,7 +415,7 @@ internal sealed class SdlWindow : Window
 		return new IntRect(bounds.X, bounds.Y, bounds.Width, bounds.Height);
 	}
 
-	public override IntVector2 GetMonitorDesktopResolution(int monitorIndex)
+	internal IntVector2 GetMonitorDesktopResolution(int monitorIndex)
 	{
 		ValidateMonitor(monitorIndex);
 		return CocoaDisplayModes.ReadDesktopResolution(monitorIndex, _highDpi);

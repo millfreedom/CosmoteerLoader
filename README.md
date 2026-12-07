@@ -21,7 +21,7 @@ The macOS app is ad-hoc signed. If macOS reports that it can’t verify the deve
 ## Launch the game
 
 1. Open CosmoteerLoader. It looks for Cosmoteer in your Steam libraries.
-2. If needed, click **Browse…** and select the installation folder containing `Data` and `Standard Mods`. On macOS, select the Steam `0.30.5a` build with its original `Cosmoteer.dll` and `HalflingCore.dll`. The loader prepares patched copies in its cache on first launch.
+2. If needed, click **Browse…** and select the installation folder containing `Data` and `Standard Mods`. On macOS, select the Steam `0.30.5a` build with its original `Cosmoteer.dll` and `HalflingCore.dll`. The loader applies the macOS Harmony patches in memory when the game starts.
 3. Click **Launch**. On Windows, keep Steam running for Workshop and other Steam features. On Linux, enable Steam Play for Cosmoteer before launching through Proton.
 
 The launcher’s C# mod support applies to hosted Windows and macOS sessions. Look for `· CosmoteerLoader` after the game version on the title screen. Linux Proton and the Windows Steam fallback start the game directly through Steam.
@@ -48,10 +48,9 @@ cd CosmoteerLoader
 - Windows x64 builds use `bash BuildTools/build-windows.sh x64`.
 - Linux x64 builds use `bash BuildTools/build-linux.sh x64`.
 
-On macOS, also install the Xcode command-line tools, CMake, and ILSpy CLI `11.2.0.10050`. Set `COSMOTEER_GAME_BIN` to the Steam `0.30.5a` `Bin` directory with the original game and core DLLs and matching PDBs. The build also needs matching DXC and SPIRV-Cross binaries. Run the SDK installer once, then reuse its `macOS` directory when building.
+On macOS, also install the Xcode command-line tools and CMake. Set `COSMOTEER_GAME_BIN` to the Steam `0.30.5a` `Bin` directory with the original game and core DLLs. The build also needs matching DXC and SPIRV-Cross binaries. Run the SDK installer once, then reuse its `macOS` directory when building.
 
 ```sh
-dotnet tool install --global ilspycmd --version 11.2.0.10050
 export COSMOTEER_GAME_BIN="/path/to/Cosmoteer/Bin"
 sdk="$PWD/dist/vulkan-sdk"
 bash BuildTools/install-macos-shader-tools.sh "$sdk"

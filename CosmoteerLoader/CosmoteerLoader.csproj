@@ -19,12 +19,8 @@
 
   <Target Name="BuildNativeMacOSSupport" AfterTargets="Build"
           Condition="'$(DesignTimeBuild)' != 'true' and '$(NativeMacOSRid)' != ''">
-    <PropertyGroup>
-      <NativeSupportManagedHost Condition="'$(COSMOTEER_PATCH_HOST)' == ''">$(TargetDir)ManagedGameHost.dll</NativeSupportManagedHost>
-      <NativeSupportManagedHost Condition="'$(COSMOTEER_PATCH_HOST)' != ''">$(COSMOTEER_PATCH_HOST)</NativeSupportManagedHost>
-    </PropertyGroup>
     <MSBuild Projects="$(MSBuildProjectDirectory)/../NativeSupport/NativeSupport.proj" Targets="Build"
-             Properties="NativeSupportRid=$(NativeMacOSRid);NativeSupportManagedHost=$(NativeSupportManagedHost)">
+             Properties="NativeSupportRid=$(NativeMacOSRid)">
       <Output TaskParameter="TargetOutputs" ItemName="MacOSGameBundle" />
     </MSBuild>
     <RemoveDir Directories="$(TargetDir)NativeSupport/macos/Cosmoteer.app" />

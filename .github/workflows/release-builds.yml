@@ -39,7 +39,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Set up macOS patch build inputs
+      - name: Check macOS game references
         if: runner.os == 'macOS'
         shell: bash
         run: |
@@ -48,16 +48,12 @@ jobs:
             printf 'Set COSMOTEER_GAME_BIN in the runner environment to an absolute path to the Steam Cosmoteer 0.30.5a Bin directory.\n' >&2
             exit 1
           fi
-          for file in Cosmoteer.dll HalflingCore.dll Cosmoteer.pdb HalflingCore.pdb; do
+          for file in Cosmoteer.dll HalflingCore.dll; do
             if [[ ! -f "$game_bin/$file" || ! -r "$game_bin/$file" ]]; then
               printf 'The game Bin directory supplied through COSMOTEER_GAME_BIN needs a readable %s.\n' "$file" >&2
               exit 1
             fi
           done
-
-          tool_dir=$(mktemp -d "$RUNNER_TEMP/cosmoteer-ilspy.XXXXXXXX")
-          dotnet tool install ilspycmd --version 11.2.0.10050 --tool-path "$tool_dir"
-          printf 'COSMOTEER_ILSPY=%s\n' "$tool_dir/ilspycmd" >> "$GITHUB_ENV"
 
       - name: Set up macOS shader tools
         if: runner.os == 'macOS'
@@ -88,15 +84,15 @@ jobs:
         shell: bash
         run: |
           app="$OUTPUT_ROOT/$PACKAGE_NAME/CosmoteerLoader.app"
-          originals=$(find "$app" \( -iname Cosmoteer.dll -o -iname HalflingCore.dll \) -print)
-          if [[ -n $originals ]]; then
-            printf 'Found full game assemblies in the macOS app:\n%s\n' "$originals" >&2
+          unexpected=$(find "$app" \( -iname Cosmoteer.dll -o -iname HalflingCore.dll -o -iname '*.patch.dll' \) -print)
+          if [[ -n $unexpected ]]; then
+            printf 'Found unexpected game assemblies in the macOS app:\n%s\n' "$unexpected" >&2
             exit 1
           fi
-          patches="$app/Contents/Helpers/Cosmoteer.app/Contents/MacOS/Patches"
-          for file in Cosmoteer.patch.dll HalflingCore.patch.dll; do
-            if [[ ! -s "$patches/$file" ]]; then
-              printf 'The macOS app is missing %s.\n' "$file" >&2
+          support="$app/Contents/Helpers/Cosmoteer.app/Contents/MacOS"
+          for file in HalflingPlatform.dll HalflingPlatformMac.dll HalflingPlatform.deps.json; do
+            if [[ ! -s "$support/$file" ]]; then
+              printf 'The macOS app is missing its support file %s.\n' "$file" >&2
               exit 1
             fi
           done

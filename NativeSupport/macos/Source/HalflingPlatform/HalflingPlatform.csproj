@@ -5,12 +5,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="../HalflingCore/HalflingCore.csproj" Condition="'$(CosmoteerPatchedCore)' == ''" />
         <ProjectReference Include="../HalflingPlatformMac/HalflingPlatformMac.csproj" />
-    </ItemGroup>
-
-    <ItemGroup Condition="'$(CosmoteerPatchedCore)' != ''">
-        <Reference Include="HalflingCore" HintPath="$(CosmoteerPatchedCore)" Private="false" />
+        <Reference Include="HalflingCore" HintPath="$(CosmoteerGameBin)/HalflingCore.dll" Private="false" />
+        <PackageReference Include="Lib.Harmony" ExcludeAssets="runtime" PrivateAssets="all" />
         <PackageReference Include="DynamicLanguageRuntime" />
         <PackageReference Include="GameAnalytics.Net.Core.SDK" />
         <PackageReference Include="IronPython" />
@@ -24,5 +21,10 @@
         <PackageReference Include="System.Runtime.Caching" />
         <PackageReference Include="TeximpNet" />
     </ItemGroup>
+
+    <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+        <Error Condition="!Exists('$(CosmoteerGameBin)/HalflingCore.dll')"
+               Text="Set CosmoteerGameBin to the original Steam Cosmoteer Bin directory." />
+    </Target>
 
 </Project>

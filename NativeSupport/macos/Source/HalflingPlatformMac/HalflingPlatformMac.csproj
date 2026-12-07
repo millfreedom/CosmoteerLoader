@@ -4,14 +4,18 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <Platforms>AnyCPU;osx-x64;osx-arm64</Platforms>
+    <CosmoteerGameBin Condition="'$(CosmoteerGameBin)' == ''">$(COSMOTEER_GAME_BIN)</CosmoteerGameBin>
   </PropertyGroup>
 
   <!-- Project dependencies -->
   <ItemGroup>
-    <ProjectReference Include="../HalflingCore/HalflingCore.csproj" Condition="'$(CosmoteerPatchedCore)' == ''" />
-    <Reference Include="HalflingCore" HintPath="$(CosmoteerPatchedCore)" Private="false"
-               Condition="'$(CosmoteerPatchedCore)' != ''" />
+    <Reference Include="HalflingCore" HintPath="$(CosmoteerGameBin)/HalflingCore.dll" Private="false" />
   </ItemGroup>
+
+  <Target Name="CheckCosmoteerGameBin" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(CosmoteerGameBin)/HalflingCore.dll')"
+           Text="Set COSMOTEER_GAME_BIN to the path of the original Cosmoteer Bin directory." />
+  </Target>
 
   <!-- NuGet dependencies -->
   <ItemGroup>
@@ -19,6 +23,7 @@
     <PackageReference Include="Metal.NET" />
     <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" />
     <PackageReference Include="Silk.NET.SDL" />
+    <PackageReference Include="TeximpNet" />
   </ItemGroup>
 
   <PropertyGroup Condition="('$(CosmoteerTargetRid)' == 'osx-x64' or '$(CosmoteerTargetRid)' == 'osx-arm64') and '$(CosmoteerMacSdl2Directory)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">

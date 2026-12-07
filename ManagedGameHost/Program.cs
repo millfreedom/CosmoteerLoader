@@ -15,23 +15,9 @@ public static class Program
     {
         if (args is ["--verify-macos-game-bin", ..])
         {
-            if (args.Length is < 2 or > 3 || (args.Length == 3 && args[2] != "--with-symbols"))
-                throw new ArgumentException("Expected --verify-macos-game-bin <original game Bin> [--with-symbols].");
-            MacGameRuntime.VerifyStockBin(args[1], requireSymbols: args.Length == 3);
-            return 0;
-        }
-        if (args is ["--prepare-macos-core-reference", ..])
-        {
-            if (args is not [_, var original, var patch, var output])
-                throw new ArgumentException("Expected --prepare-macos-core-reference <original HalflingCore.dll> <patch DLL> <output DLL>.");
-            MacGameRuntime.PrepareCoreReference(original, patch, output);
-            return 0;
-        }
-        if (args is ["--pack-macos-patch", ..])
-        {
-            if (args is not [_, var donor, var manifest, var patchOutput])
-                throw new ArgumentException("Expected --pack-macos-patch <donor DLL> <manifest JSON> <output DLL>.");
-            MacGamePatchPayload.Pack(donor, manifest, patchOutput);
+            if (args is not [_, var directory])
+                throw new ArgumentException("Expected --verify-macos-game-bin <original game Bin>.");
+            MacGameRuntime.VerifyStockBin(directory);
             return 0;
         }
 
@@ -57,21 +43,24 @@ public static class Program
         var gameDirectory = macRuntime?.SupportDirectory ?? Path.GetDirectoryName(gamePath)!;
         var dependencies = macRuntime is null ? new AssemblyDependencyResolver(gamePath) : null;
         var context = AssemblyLoadContext.Default;
-        string? ResolveAssembly(AssemblyName name) => macRuntime?.ResolveAssembly(name) ?? dependencies?.ResolveAssemblyToPath(name);
-
-        // The Mac cache only holds game assemblies. Keep native payload files discoverable beside the platform assembly.
+        // Native payload files are beside the platform assembly.
         AppContext.SetData("APP_CONTEXT_BASE_DIRECTORY", Path.EndsInDirectorySeparator(gameDirectory)
             ? gameDirectory : gameDirectory + Path.DirectorySeparatorChar);
 
         var hostDirectory = Path.GetDirectoryName(typeof(Program).Assembly.Location)!;
         context.LoadFromAssemblyPath(Path.Combine(hostDirectory, "0Harmony.dll"));
-        context.Resolving += (_, name) => ResolveAssembly(name) is { } path
-            ? context.LoadFromAssemblyPath(path) : null;
         if (macRuntime is not null)
+        {
+            context.Resolving += macRuntime.ResolveAssembly;
             context.ResolvingUnmanagedDll += (_, name) => macRuntime.LoadNativeLibrary(name);
+        }
         else
+        {
+            context.Resolving += (_, name) => dependencies!.ResolveAssemblyToPath(name) is { } path
+                ? context.LoadFromAssemblyPath(path) : null;
             context.ResolvingUnmanagedDll += (_, name) => dependencies!.ResolveUnmanagedDllToPath(name) is { } path
                 && NativeLibrary.TryLoad(path, out var handle) ? handle : IntPtr.Zero;
+        }
 
         var game = macRuntime?.LoadGame(context) ?? context.LoadFromAssemblyPath(gamePath);
         var entryPoint = game.EntryPoint;
@@ -82,7 +71,7 @@ public static class Program
 
         Assembly.SetEntryAssembly(game);
         if (macRuntime is not null)
-            macRuntime.RegisterPlatform(context);
+            macRuntime.InstallPatches(context, game);
         else if (startDirectory is not null)
         {
             gameResources = Environment.GetEnvironmentVariable("COSMOTEER_LOADER_GAME_RESOURCES")
@@ -91,7 +80,11 @@ public static class Program
         }
         try
         {
-            GameHooks.Install(game, name => ResolveAssembly(new AssemblyName { Name = name }) is not null);
+            GameHooks.Install(game, name =>
+            {
+                var assemblyName = new AssemblyName { Name = name };
+                return macRuntime?.HasAssembly(assemblyName) ?? dependencies!.ResolveAssemblyToPath(assemblyName) is not null;
+            });
             Console.WriteLine("CosmoteerLoader installed managed hooks before GameApp.Main.");
         }
         catch (Exception error)

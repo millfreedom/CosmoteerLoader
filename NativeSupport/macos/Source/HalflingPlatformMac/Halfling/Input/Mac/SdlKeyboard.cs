@@ -13,9 +13,9 @@ internal sealed class SdlKeyboard : Keyboard
 	private static bool s_textInputStarted;
 
 	private readonly SdlWindow _window;
-	private Queue<TypedChar> _pending = new();
-	private Queue<TypedChar> _typed = new();
-	private ImeComposition _composition = new(string.Empty, 0);
+	private Queue<TextInput> _pending = new();
+	private Queue<TextInput> _typed = new();
+	private (string Text, int CaretIndex) _composition = (string.Empty, 0);
 	private IntRect _imeRectangle;
 	private bool _imeEnabled;
 
@@ -29,8 +29,16 @@ internal sealed class SdlKeyboard : Keyboard
 	public override bool IsImeComposingText => _composition.Text.Length > 0;
 	internal bool AcceptsPlainText => !_imeEnabled;
 	public override event EventHandler<TypedChar> CharTyped;
-	public override TypedChar DequeueTypedChar() => _typed.Dequeue();
-	public override TypedChar PeekTypedChar() => _typed.Peek();
+	internal (string Text, int CaretIndex)? DequeuedComposition { get; private set; }
+
+	public override TypedChar DequeueTypedChar()
+	{
+		TextInput input = _typed.Dequeue();
+		DequeuedComposition = input.Composition;
+		return input.Character;
+	}
+
+	public override TypedChar PeekTypedChar() => _typed.Peek().Character;
 	public override ViKey GetPlatformCmdCtrlKey() => ViKey.Command;
 
 	public override string GetKeyLabel(HwKey key) => GetKeyLabel(key.ToInputButtonID(), hardware: true);
@@ -62,7 +70,8 @@ internal sealed class SdlKeyboard : Keyboard
 	public override void DisableIME()
 	{
 		if (!_imeEnabled) return;
-		_composition = new ImeComposition(string.Empty, 0);
+		_composition = (string.Empty, 0);
+		DequeuedComposition = null;
 		_pending.Clear();
 		_typed.Clear();
 		_imeEnabled = false;
@@ -151,19 +160,22 @@ internal sealed class SdlKeyboard : Keyboard
 	{
 		// Cocoa reports the marked-text cursor as a UTF-16 offset, the same units used by the GUI.
 		cursor = cursor < 0 ? text.Length : Math.Min(cursor, text.Length);
-		ImeComposition composition = new(text, cursor);
+		var composition = (text, cursor);
 		if (_composition == composition) return;
 		_composition = composition;
-		Enqueue(new TypedChar(null, 0) { Composition = composition });
+		// A stock no-op keystroke keeps composition ordered alongside committed characters.
+		Enqueue(new TypedChar(null, 0), composition);
 	}
 
 	internal void AddChar(char character) => Enqueue(new TypedChar(character, 0));
 
-	private void Enqueue(TypedChar typed)
+	private void Enqueue(TypedChar typed, (string Text, int CaretIndex)? composition = null)
 	{
-		_pending.Enqueue(typed);
+		_pending.Enqueue(new TextInput(typed, composition));
 		CharTyped?.Invoke(this, typed);
 	}
+
+	private readonly record struct TextInput(TypedChar Character, (string Text, int CaretIndex)? Composition);
 
 	internal void Advance()
 	{

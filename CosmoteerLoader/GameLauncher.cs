@@ -48,8 +48,7 @@ internal static class GameLauncher
     private static bool HasMacPayload(string directory) =>
         File.Exists(Path.Combine(directory, "HalflingPlatform.dll"))
         && File.Exists(Path.Combine(directory, "HalflingPlatform.deps.json"))
-        && File.Exists(Path.Combine(directory, "Patches", "Cosmoteer.patch.dll"))
-        && File.Exists(Path.Combine(directory, "Patches", "HalflingCore.patch.dll"));
+        && File.Exists(Path.Combine(directory, "HalflingPlatformMac.dll"));
 
     private static bool HasInstalledMacAssemblies(string directory) =>
         new[] { Path.Combine(directory, "Bin"), directory }.Any(bin =>

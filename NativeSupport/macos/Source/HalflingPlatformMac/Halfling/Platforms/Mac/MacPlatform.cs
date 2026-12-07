@@ -17,7 +17,6 @@ using Halfling.Input.Mac;
 using Halfling.Logging;
 using Halfling.Windows;
 using Halfling.Windows.Mac;
-using NAudio.Wave;
 
 namespace Halfling.Platforms.Mac;
 
@@ -27,14 +26,12 @@ public sealed class MacPlatform : Platform
     private readonly Lazy<SystemInfo> _systemInfo = new(CreateSystemInfo);
     private readonly MacDialogs _dialogs = new();
 
+    public static Action<Type> PrepareGraphicsArray { get; set; }
+
     public override MachineID MachineID => _machineId.Value;
 
-    public override bool SupportsMultiplayerCpu =>
+    public static bool SupportsMultiplayerCpu =>
         RuntimeInformation.ProcessArchitecture == Architecture.Arm64 || Sse2.IsSupported;
-
-    public static void Register() =>
-        Platform.RegisterFactory(OSPlatform.OSX, static () => new MacPlatform(),
-            attachParentConsole: null, captureFreezeLog: MacFreezeLog.Capture);
 
     public static ProcessStartInfo CreateSteamClientStartInfo(string uri)
     {
@@ -48,13 +45,9 @@ public sealed class MacPlatform : Platform
         return start;
     }
 
-    public MacPlatform() : base(Environment.ProcessorCount - 1)
-    {
-    }
+    public MacDialogs DesktopDialogs => _dialogs;
 
-    public override IDesktopDialogs DesktopDialogs => _dialogs;
-
-    public override void MoveFileToTrash(string path) => MacDialogs.MoveFileToTrash(path);
+    public static void MoveFileToTrash(string path) => MacDialogs.MoveFileToTrash(path);
 
     public override Window CreateWindow(
         WindowMode windowMode = WindowMode.ResizableWindow,
@@ -85,14 +78,36 @@ public sealed class MacPlatform : Platform
         return new SdlAudioManager();
     }
 
-    public override WaveStream CreateMp3Reader(Stream stream) => new MacMp3WaveStream(stream);
+    public static string ResolveAssetPath(string path) => MacAssetPaths.Resolve(path);
 
-    public override string ResolveAssetPath(string path) => MacAssetPaths.Resolve(path);
+    public static bool TryApplyDisplaySettings(Window window, WindowMode mode, int monitorIndex,
+        ScreenMode fullScreenMode, VSyncMode vsync)
+    {
+        if (window is not SdlWindow native)
+            return false;
+        native.ApplyDisplaySettings(mode, monitorIndex, fullScreenMode, vsync);
+        return true;
+    }
+
+    public static IntVector2 GetMonitorDesktopResolution(Window window, int monitorIndex) =>
+        window is SdlWindow native ? native.GetMonitorDesktopResolution(monitorIndex) : window.GetMonitorDesktopBounds(monitorIndex).Size;
+
+    public static bool TryGetDequeuedImeComposition(Keyboard keyboard, out string text, out int caretIndex)
+    {
+        if (keyboard is SdlKeyboard { DequeuedComposition: { } composition })
+        {
+            (text, caretIndex) = composition;
+            return true;
+        }
+        text = string.Empty;
+        caretIndex = 0;
+        return false;
+    }
 
     public override void ShowError(string message, string details, AbsolutePath logFile = null) =>
         ShowError(message, details, logFile, null, null);
 
-    public override void ShowError(string message, string details, AbsolutePath logFile,
+    public void ShowError(string message, string details, AbsolutePath logFile,
         string recoveryButtonText, Action recover)
     {
         try

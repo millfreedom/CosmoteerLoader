@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Halfling.Geometry;
+using Halfling.Platforms.Mac;
 
 namespace Halfling.Graphics.Mac;
 
@@ -202,6 +203,8 @@ internal interface IMetalMutableVertexBuffer
 
 internal sealed unsafe class MetalGraphicsArray<T> : GraphicsArray<T>, IMetalMutableVertexBuffer where T : unmanaged
 {
+    static MetalGraphicsArray() => MacPlatform.PrepareGraphicsArray?.Invoke(typeof(T));
+
     private readonly MetalGraphicsManager _graphics;
     private T[] _data;
     private nint _buffer;

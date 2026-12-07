@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace Halfling.Platforms.Mac;
 
-internal sealed partial class MacDialogs : IDesktopDialogs
+public sealed partial class MacDialogs
 {
 	private const string ObjectiveC = "/usr/lib/libobjc.A.dylib";
 	private const string CoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
