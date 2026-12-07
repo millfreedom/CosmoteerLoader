@@ -514,7 +514,7 @@ internal static class GameHooks
 
                 if (ReferenceEquals(SelectedMod(modsDialog), selected))
                     OnModSelected.Invoke(modsDialog, selectionArgs);
-                await ShowMessage("Restart Cosmoteer to apply the code approval change.");
+                await PromptForModRestart();
             }
             catch (Exception error)
             {
@@ -522,6 +522,19 @@ internal static class GameHooks
                 try { await ShowMessage("Could not change the mod's code approval."); }
                 catch (Exception dialogError) { Log(dialogError.GetBaseException().Message); }
             }
+        }
+
+        private async Task PromptForModRestart()
+        {
+            var getText = Method(GameType("Cosmoteer.Localization.Strings"), "GetText", [typeof(string)])
+                .CreateDelegate<Func<string, string>>();
+            var show = Method(HalflingType("Halfling.Gui.Dialogs.TwoButtonDialog"), "Show",
+                [typeof(string), typeof(string), typeof(string)]);
+            var response = (Task)show.Invoke(null,
+                [getText("Mods/RestartInfo"), getText("Mods/RestartNow"), getText("Mods/RestartLater")])!;
+            await response;
+            if (Convert.ToInt32(Value(response, "Result")) == 1)
+                Method(gameApp, "RestartApp", [typeof(string[])]).Invoke(null, [new[] { "--no-mods" }]);
         }
 
         private async Task<bool> ConfirmCodeApproval(string message)
