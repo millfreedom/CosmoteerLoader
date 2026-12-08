@@ -16,6 +16,10 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        string version = typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+        Title = $"Cosmoteer Loader {version}";
+        LauncherHeading.Text = Title;
+
         settings = LoaderSettings.Read();
         AllowMultipleInstances.IsChecked = settings.AllowMultipleInstances;
         HideLauncherAfterStart.IsChecked = settings.HideLauncherAfterStart;

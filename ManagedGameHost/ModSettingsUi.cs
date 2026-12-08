@@ -10,6 +10,7 @@ namespace ManagedGameHost
     internal sealed class ModSettingsUi
     {
         private const float SettingRowHeight = 32f;
+        private const float IntegerFieldWidth = 160f;
         private static readonly string[] InteractiveButtonStates =
             ["StateNormal", "StateHighlighted", "StatePressed", "StateDisabled"];
         private static readonly string[] ButtonStates = [.. InteractiveButtonStates, "Selected"];
@@ -223,15 +224,30 @@ namespace ManagedGameHost
             };
             SetOptionTooltip(control, option);
 
-            object row = option.Kind == ModSettingKind.Toggle
-                ? control
-                : wrapInLabeledBox.Invoke(null, [control, TextProvider(option.Label), 50f, SettingRowHeight, false])!;
+            object row = option.Kind switch
+            {
+                ModSettingKind.Toggle => control,
+                ModSettingKind.Integer => CreateIntegerRow(control, option.Label),
+                _ => wrapInLabeledBox.Invoke(null, [control, TextProvider(option.Label), 50f, SettingRowHeight, false])!
+            };
             if (option.RestartNotice is { } notice)
             {
                 row = CreateDockedRow(row);
                 AddRestartIndicator(row, notice);
             }
             AddChild(parent, row);
+        }
+
+        private object CreateIntegerRow(object field, string text)
+        {
+            object label = New("Gui.Label");
+            Set(label, "Text", text);
+            Set(label, "Height", SettingRowHeight);
+            Set(Get(label, "TextRenderer"), "XmlFormatting", false);
+
+            object row = CreateDockedRow(label);
+            AddDockedChild(row, field, "Right", IntegerFieldWidth);
+            return row;
         }
 
         private object CreateDockedRow(object content)
