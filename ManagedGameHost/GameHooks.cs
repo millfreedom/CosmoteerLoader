@@ -140,11 +140,13 @@ internal static class GameHooks
 
     private static IEnumerable<CodeInstruction> BrandTitleScreenVersion(IEnumerable<CodeInstruction> instructions)
     {
-        string version = game!.BuildVersion;
+        string gameVersion = game!.BuildVersion;
+        string loaderVersion = Version.Parse(
+            typeof(GameHooks).Assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()!.Version).ToString(3);
         foreach (CodeInstruction instruction in instructions)
         {
-            if (instruction.opcode == OpCodes.Ldstr && instruction.operand is string text && text == version)
-                instruction.operand = $"{version} · CosmoteerLoader";
+            if (instruction.opcode == OpCodes.Ldstr && instruction.operand is string text && text == gameVersion)
+                instruction.operand = $"{gameVersion} · CosmoteerLoader {loaderVersion}";
             yield return instruction;
         }
     }

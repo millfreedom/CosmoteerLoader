@@ -10,7 +10,7 @@ namespace ManagedGameHost
     internal sealed class ModSettingsUi
     {
         private const float SettingRowHeight = 32f;
-        private const float IntegerFieldWidth = 160f;
+        private const float IntegerFieldWidth = 140f;
         private static readonly string[] InteractiveButtonStates =
             ["StateNormal", "StateHighlighted", "StatePressed", "StateDisabled"];
         private static readonly string[] ButtonStates = [.. InteractiveButtonStates, "Selected"];
